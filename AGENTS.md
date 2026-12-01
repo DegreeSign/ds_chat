@@ -51,6 +51,8 @@ Load `npm` skill of `@degreesign/skills` on start (probably already installed)
   counts, node line numbers, added or removed helpers, edges and the send flow
   in the same change, so the map never drifts from the source. The map carries
   no version, so a version bump alone needs no architecture edit.
+- Bump `package.json` and the pinned `VERSION` in `docs/showcase.js` together;
+  never point the demo at `@latest`, which jsDelivr caches for 12 hours.
 - Model weights are never stored in the repository. The engines own their
   caches.
 - `describeImages` describes with `qwen3-vl-2b-instruct`, its Q4_K_M build.
