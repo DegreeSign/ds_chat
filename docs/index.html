@@ -3542,7 +3542,6 @@ cancel();</code></pre>
                 </div>
             </div>
             <div class="shell footer-base">
-                <span>v1.8.0</span>
                 <span>MIT &middot; Node 24 or newer</span>
             </div>
         </footer>
@@ -3700,7 +3699,8 @@ cancel();</code></pre>
 
         <script type="module">
             const CDN = `https://cdn.jsdelivr.net/npm/` +
-                `@degreesign/chat@1.7.2/dist/browser/chat.min.mjs`;
+                `@degreesign/chat@latest/dist/browser/chat.min.mjs`;
+            const RESUME_KEY = `ds_chat_demo_download`;
             const MODELS = {
                 "qwen3-vl-2b": "Qwen3-VL 2B",
                 "qwen3-vl-2b-instruct": "Qwen3-VL 2B Instruct",
@@ -3729,6 +3729,8 @@ cancel();</code></pre>
             let chatModule = null;
             let cancel = null;
             let busy = false;
+            let resuming = false;
+            let rememberedPercent = -1;
             let finished = true;
             let sawRequesting = false;
             let assistantBubble = null;
@@ -3750,6 +3752,38 @@ cancel();</code></pre>
                 if (backend === `gpu`) return `WebGPU`;
                 if (backend === `cpu`) return `CPU`;
                 return `none`;
+            };
+
+            const resumeRecord = () => {
+                try {
+                    const value = JSON.parse(
+                        localStorage.getItem(RESUME_KEY) || `null`,
+                    );
+                    return value && value.model ? value : null;
+                } catch {
+                    return null;
+                }
+            };
+
+            const rememberDownload = (snapshot) => {
+                if (!snapshot.model) return;
+                const percent = Math.round(snapshot.percent);
+                if (percent === rememberedPercent) return;
+                rememberedPercent = percent;
+                try {
+                    localStorage.setItem(RESUME_KEY, JSON.stringify({
+                        model: snapshot.model,
+                        percent,
+                        at: Date.now(),
+                    }));
+                } catch { };
+            };
+
+            const forgetDownload = () => {
+                rememberedPercent = -1;
+                try {
+                    localStorage.removeItem(RESUME_KEY);
+                } catch { };
             };
 
             const escapeHtml = (value) => value
@@ -3964,6 +3998,7 @@ cancel();</code></pre>
                 if (finished || !chatModule) return;
                 const { LlmStatus, LlmPhase } = chatModule;
                 if (snapshot.status === LlmStatus.unsupported) {
+                    forgetDownload();
                     fail(
                         `This browser cannot run the model. A supported engine ` +
                         `and WebAssembly are required.`,
@@ -3977,6 +4012,7 @@ cancel();</code></pre>
                 if (snapshot.requesting) sawRequesting = true;
                 setModel(snapshot);
                 if (snapshot.status === LlmStatus.downloading || snapshot.loading) {
+                    rememberDownload(snapshot);
                     const
                         model = modelLabel(snapshot.model),
                         percent = Math.round(snapshot.percent),
@@ -3992,6 +4028,7 @@ cancel();</code></pre>
                 }
                 progress.hidden = true;
                 if (snapshot.status === LlmStatus.ready) {
+                    forgetDownload();
                     if (snapshot.requesting) {
                         setStatus(`Generating on ${backendLabel(snapshot.backend)}`);
                     } else if (sawRequesting) {
@@ -4003,6 +4040,102 @@ cancel();</code></pre>
                 }
                 if (snapshot.status === LlmStatus.idle && !snapshot.requesting) {
                     setStatus(`Idle. No model loaded.`);
+                }
+            };
+
+            const endResume = () => {
+                resuming = false;
+                setBusy(false);
+            };
+
+            const resumeStatus = (snapshot) => {
+                if (!resuming || !chatModule) return;
+                const { LlmStatus, LlmPhase } = chatModule;
+                if (snapshot.status === LlmStatus.unsupported) {
+                    forgetDownload();
+                    endResume();
+                    progress.hidden = true;
+                    badge.textContent = `no engine`;
+                    setStatus(
+                        `This browser cannot run the model. A supported engine ` +
+                        `and WebAssembly are required.`,
+                        `error`,
+                    );
+                    return;
+                }
+                if (snapshot.status === LlmStatus.error) {
+                    endResume();
+                    progress.hidden = true;
+                    badge.textContent = `error`;
+                    setStatus(
+                        snapshot.error || `The model failed to download.`,
+                        `error`,
+                    );
+                    return;
+                }
+                setModel(snapshot);
+                if (snapshot.status === LlmStatus.downloading || snapshot.loading) {
+                    const
+                        model = modelLabel(snapshot.model),
+                        percent = Math.round(snapshot.percent),
+                        downloading = snapshot.phase === LlmPhase.download;
+                    progress.hidden = false;
+                    if (downloading) progress.value = snapshot.percent;
+                    else progress.removeAttribute(`value`);
+                    setStatus(downloading
+                        ? `Resuming ${model} / ${percent}%`
+                        : `Loading ${model}`);
+                    return;
+                }
+                if (snapshot.status === LlmStatus.ready) {
+                    forgetDownload();
+                    endResume();
+                    progress.hidden = true;
+                    setStatus(
+                        `Download finished. ${modelLabel(snapshot.model)} ready ` +
+                        `on ${backendLabel(snapshot.backend)}.`,
+                    );
+                }
+            };
+
+            const resumeDownload = async () => {
+                const saved = resumeRecord();
+                if (!saved) return;
+                resuming = true;
+                setBusy(true);
+                progress.hidden = false;
+                progress.removeAttribute(`value`);
+                setStatus(`Resuming ${modelLabel(saved.model)} download...`);
+                let mod;
+                try {
+                    mod = await loadBundle();
+                    chatModule = mod;
+                } catch {
+                    bundlePromise = null;
+                    endResume();
+                    progress.hidden = true;
+                    setStatus(
+                        `Could not load the demo bundle from jsDelivr. ` +
+                        `Reload to resume the download.`,
+                        `error`,
+                    );
+                    return;
+                }
+                if (!resuming) return;
+                const loaded = await mod.preloadModel({
+                    model: saved.model,
+                    limits: { maxReplyTokens: 1024, gpuShare: 1 },
+                    onStatus: resumeStatus,
+                });
+                if (!loaded && resuming) {
+                    forgetDownload();
+                    endResume();
+                    progress.hidden = true;
+                    badge.textContent = `error`;
+                    setStatus(
+                        `Could not resume the download. Send a message to retry.`,
+                        `error`,
+                    );
                 }
             };
 
@@ -4087,6 +4220,17 @@ cancel();</code></pre>
             };
 
             const stopReply = () => {
+                if (resuming) {
+                    // preload cannot cancel, stop waiting
+                    forgetDownload();
+                    progress.hidden = true;
+                    setStatus(
+                        `Stopped waiting. The download continues in the background.`,
+                    );
+                    endResume();
+                    return;
+                }
+                forgetDownload();
                 runId += 1;
                 const call = cancel;
                 cancel = null;
@@ -4095,6 +4239,8 @@ cancel();</code></pre>
             };
 
             const resetDemo = () => {
+                resuming = false;
+                forgetDownload();
                 runId += 1;
                 const call = cancel;
                 cancel = null;
@@ -4122,6 +4268,8 @@ cancel();</code></pre>
             form.addEventListener(`submit`, submit);
             stop.addEventListener(`click`, stopReply);
             reset.addEventListener(`click`, resetDemo);
+
+            void resumeDownload();
 
             copy.addEventListener(`click`, async () => {
                 const command = `npm install @degreesign/chat`;

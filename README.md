@@ -18,7 +18,8 @@ and a LiteRT-LM WebGPU engine run it all locally, and every export is typed.
 in the browser, or browse the [architecture
 map](https://degreesign.github.io/ds_chat/architecture.html). The demo downloads
 a model once, about 1.5 GB on the CPU engine or 2.0 GB on WebGPU, and then
-answers on the device.
+answers on the device. An interrupted download resumes itself on the next
+visit.
 
 **[Open the live showcase →](https://degreesign.github.io/ds_chat/)**
 
