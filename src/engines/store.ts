@@ -2,6 +2,7 @@ import { LlmPhase, StoreFault } from '../types/enums';
 import { contentLength } from './engine';
 import type {
     ModelStore,
+    PartBackend,
     ResumePlan,
     StartLlmParams,
     StoredFilePart,
@@ -34,6 +35,8 @@ const
     downloads = new Map<string, Promise<StoredModel | undefined>>(),
     /** URLs whose storage filled */
     quotaFaults = new Set<string>(),
+    /** Synthetic part cache origin */
+    cacheOrigin = `https://ds-chat-cache.local`,
     /** Directory name of model URL */
     storeName = (url: string): string => {
         let hash = 0;
@@ -43,6 +46,8 @@ const
             hash = (hash * 31 + url.charCodeAt(i)) >>> 0;
         return `${hash.toString(16)}-${file}`;
     },
+    /** Synthetic cache key base */
+    cacheBase = (url: string): string => `${cacheOrigin}/${storeName(url)}/`,
     /** Part file name and offset */
     partName = (start: number): string => `part-${start}`,
     /** Part offset, -1 for others */
@@ -71,6 +76,13 @@ const
         };
         try {
             return await navigator.storage.getDirectory();
+        } catch { return undefined; };
+    },
+    /** Open one part cache */
+    openCache = async (name: string): Promise<Cache | undefined> => {
+        try {
+            if (typeof caches == `undefined`) return undefined;
+            return await caches.open(name);
         } catch { return undefined; };
     },
     /** Open model directory if present */
@@ -211,6 +223,123 @@ const
         };
         return await readLegacy(dir, name);
     },
+    /** Read cached parts */
+    cacheStored = async (
+        cache: Cache,
+        url: string,
+    ): Promise<StoredModel | undefined> => {
+        try {
+            const
+                base = `${cacheBase(url)}part-`,
+                entries: Array<{ start: number, file: Blob }> = [];
+            for (const request of await cache.keys()) {
+                if (!request.url.startsWith(base)) continue;
+                const
+                    start = Number(request.url.slice(base.length)),
+                    response = await cache.match(request);
+                if (!Number.isFinite(start) || !response) continue;
+                const file = await response.blob();
+                if (file.size) entries.push({ start, file });
+            };
+            const
+                chain = chainParts(entries.map(entry => ({
+                    start: entry.start,
+                    size: entry.file.size,
+                }))),
+                starts = new Set(chain.map(part => part.start)),
+                files = entries
+                    .filter(entry => starts.has(entry.start))
+                    .sort((a, b) => a.start - b.start)
+                    .map(entry => entry.file),
+                metaResponse = await cache.match(`${cacheBase(url)}meta`),
+                meta = metaResponse
+                    ? await metaResponse.json()
+                        .then(value => value as StoredModelMeta)
+                        .catch(() => undefined)
+                    : undefined,
+                total = Number(meta?.total) || 0,
+                size = chain.reduce((sum, part) => sum + part.size, 0);
+            if (!files.length) return undefined;
+            return {
+                file: new Blob(files),
+                size,
+                total,
+                etag: `${meta?.etag || ``}`,
+                complete: total ? size >= total : meta?.complete === true,
+            };
+        } catch { return undefined; };
+    },
+    /** Delete cached parts */
+    cacheRemove = async (cache: Cache, url: string): Promise<void> => {
+        try {
+            const base = cacheBase(url);
+            for (const request of await cache.keys())
+                if (request.url.startsWith(base))
+                    await cache.delete(request);
+        } catch { };
+    },
+    /** OPFS part backend */
+    opfsBackend = (
+        root: FileSystemDirectoryHandle,
+        name: string,
+    ): PartBackend => {
+        let dir: Promise<FileSystemDirectoryHandle> | undefined;
+        const
+            /** Open the model directory */
+            model = async (): Promise<FileSystemDirectoryHandle> => {
+                if (!dir) dir = (async () => {
+                    const existing = await modelDir(root, name);
+                    if (existing) return existing;
+                    // legacy file cannot hold parts
+                    await root.removeEntry(name).catch(() => { });
+                    await root.removeEntry(`${name}.json`).catch(() => { });
+                    return await root.getDirectoryHandle(name, { create: true });
+                })();
+                return await dir;
+            };
+        return {
+            read: async () => await readStored(root, name),
+            writePart: async (start, bytes) => {
+                const
+                    handle = await (await model())
+                        .getFileHandle(partName(start), { create: true }),
+                    writable = await handle.createWritable?.();
+                if (!writable)
+                    throw new DOMException(`No writable`, StoreFault.notSupported);
+                await writable.write(bytes);
+                await writable.close();
+            },
+            writeMeta: async meta => {
+                await writeMeta(await model(), meta);
+            },
+            remove: async () => {
+                dir = undefined;
+                await removeFrom(root, name);
+            },
+        };
+    },
+    /** Cache part backend */
+    cacheBackend = (
+        cache: Cache,
+        url: string,
+    ): PartBackend => ({
+        read: async () => await cacheStored(cache, url),
+        writePart: async (start, bytes) => {
+            await cache.put(
+                `${cacheBase(url)}part-${start}`,
+                new Response(bytes, {
+                    headers: { 'content-type': `application/octet-stream` },
+                }),
+            );
+        },
+        writeMeta: async meta => {
+            await cache.put(
+                `${cacheBase(url)}meta`,
+                new Response(JSON.stringify(meta)),
+            );
+        },
+        remove: async () => { await cacheRemove(cache, url); },
+    }),
     /** Where response continues parts */
     resumePlan = (
         response: Response,
@@ -241,41 +370,36 @@ const
         };
     },
     /** Write response body into parts */
-    storeBody = async ({
-        dir,
+    readBody = async ({
         start,
         skip,
         total,
         body,
         onProgress,
         onChunk,
+        writePart,
     }: {
-        dir: FileSystemDirectoryHandle,
         start: number,
         skip: number,
         total: number,
         body: ReadableStream<Uint8Array>,
         onProgress: StartLlmParams[`onProgress`],
         onChunk: () => void,
+        writePart: PartBackend[`writePart`],
     }): Promise<number> => {
         let
             written = start,
             inPart = 0,
             left = skip,
-            reader: ReadableStreamDefaultReader<Uint8Array> | undefined,
-            writable: FileSystemWritableFileStream | undefined;
+            reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
         const
-            /** Open next part or keep */
-            open = async () => {
-                const handle = await dir.getFileHandle(partName(written), { create: true });
-                writable = await handle.createWritable();
-                inPart = 0;
-            },
+            buffered: Uint8Array<ArrayBuffer> = new Uint8Array(partBytes),
             /** Commit the part in flight */
-            close = async () => {
-                const current = writable;
-                writable = undefined;
-                if (current) await current.close();
+            flush = async () => {
+                if (!inPart) return;
+                const partStart = written - inPart;
+                await writePart(partStart, buffered.subarray(0, inPart));
+                inPart = 0;
             };
         try {
             const stream = body.getReader();
@@ -291,58 +415,41 @@ const
                     left -= offset;
                 };
                 while (offset < value.byteLength) {
-                    if (!writable) await open();
                     const size = Math.min(
                         partBytes - inPart,
                         value.byteLength - offset,
                     );
-                    await writable!.write({
-                        type: `write`,
-                        position: inPart,
-                        data: value.slice(offset, offset + size),
-                    });
+                    buffered.set(value.subarray(offset, offset + size), inPart);
                     offset += size;
                     inPart += size;
                     written += size;
-                    if (inPart == partBytes) await close();
+                    if (inPart == partBytes) await flush();
                 };
                 if (written > start)
                     onProgress(total ? written / total : 0, LlmPhase.download);
             };
-            await close();
+            await flush();
         } catch (error) {
             // keep complete parts and tail
-            await close().catch(() => { });
+            await flush().catch(() => { });
             await reader?.cancel().catch(() => { });
             throw error;
         };
         return written;
     },
     /** Download model file as parts */
-    downloadInto = async (
-        dir: FileSystemDirectoryHandle,
-        url: string,
+    downloadParts = async (
+        backend: PartBackend,
         sourceUrl: string,
         signal: AbortSignal | undefined,
         onProgress: StartLlmParams[`onProgress`],
     ): Promise<StoredModel> => {
-        const
-            name = storeName(url),
-            legacy = await readLegacy(dir, name);
-        if (legacy?.complete) return legacy;
-        let sub = await modelDir(dir, name);
-        if (!sub) {
-            // legacy file cannot hold parts
-            await dir.removeEntry(name).catch(() => { });
-            await dir.removeEntry(`${name}.json`).catch(() => { });
-            sub = await dir.getDirectoryHandle(name, { create: true });
-        };
         let
             high = 0,
             stalls = 0;
         while (true) {
             if (signal?.aborted) throw new Error(`Cancelled`);
-            const stored = await readStored(dir, name);
+            const stored = await backend.read();
             if (stored?.complete) return stored;
             const
                 size = stored?.size ?? 0,
@@ -377,11 +484,15 @@ const
                     await response.body?.cancel().catch(() => { });
                     // stored bytes reach remote end
                     if (total && size >= total) {
-                        await writeMeta(sub, { total, etag, complete: true });
+                        await backend.writeMeta({ total, etag, complete: true });
                         continue;
                     };
-                    await removeParts(sub);
-                    await writeMeta(sub, { total: 0, etag: ``, complete: false });
+                    await backend.remove();
+                    await backend.writeMeta({
+                        total: 0,
+                        etag: ``,
+                        complete: false,
+                    });
                     continue;
                 };
                 if (!response.ok || !response.body) {
@@ -392,11 +503,15 @@ const
                 if (!plan) {
                     // changed file restarts from zero
                     await response.body.cancel().catch(() => { });
-                    await removeParts(sub);
-                    await writeMeta(sub, { total: 0, etag: ``, complete: false });
+                    await backend.remove();
+                    await backend.writeMeta({
+                        total: 0,
+                        etag: ``,
+                        complete: false,
+                    });
                     continue;
                 };
-                await writeMeta(sub, {
+                await backend.writeMeta({
                     total: plan.total,
                     etag: plan.etag,
                     complete: false,
@@ -405,8 +520,7 @@ const
                     // full body replays stored prefix
                     skip = plan.start == 0 ? size : 0,
                     start = plan.start + skip;
-                const written = await storeBody({
-                    dir: sub,
+                const written = await readBody({
                     start,
                     skip,
                     total: plan.total,
@@ -416,14 +530,15 @@ const
                         clearTimeout(idle);
                         idle = setTimeout(leave, idleTimeout);
                     },
+                    writePart: backend.writePart,
                 });
                 if (!plan.total) {
-                    await writeMeta(sub, {
+                    await backend.writeMeta({
                         total: written,
                         etag: plan.etag,
                         complete: true,
                     });
-                    const done = await readStored(dir, name);
+                    const done = await backend.read();
                     if (done) return done;
                 };
             } catch (error) {
@@ -432,6 +547,8 @@ const
                 if (error instanceof DOMException
                     && storeFaults.has(error.name as StoreFault))
                     throw error;
+                // refused writable falls back to cache
+                if (error instanceof TypeError) throw error;
                 // next loop resumes committed parts
                 await new Promise(resolve =>
                     setTimeout(resolve, 250 + stalls * 500));
@@ -443,13 +560,15 @@ const
     },
     /** Whether store failure disables storage */
     isStoreError = (error: unknown): boolean =>
-        [StoreFault.notAllowed, StoreFault.notSupported]
-            .includes((error as DOMException)?.name as StoreFault),
+        error instanceof DOMException
+        && storeFaults.has(error.name as StoreFault)
+        && error.name != StoreFault.quota,
     /** Whether storage quota is full */
     isQuotaError = (error: unknown): boolean =>
         (error as DOMException)?.name == StoreFault.quota,
     /** Create engine resumable file store */
     createModelStore = (dirName: string): ModelStore => {
+        const cacheName = `${dirName}-parts`;
         /** Open this engine's store directory */
         const dir = async (): Promise<FileSystemDirectoryHandle | undefined> => {
             const root = await storeRoot();
@@ -458,12 +577,28 @@ const
                 return await root.getDirectoryHandle(dirName, { create: true });
             } catch { return undefined; };
         };
+        /** Pick the part backend of one model */
+        const backendFor = async (url: string): Promise<{
+            backend: PartBackend | undefined,
+            stored: StoredModel | undefined,
+        }> => {
+            const
+                root = await dir(),
+                opfs = root ? opfsBackend(root, storeName(url)) : undefined,
+                saved = opfs ? await opfs.read() : undefined;
+            if (saved?.size) return { backend: opfs, stored: saved };
+            const
+                cache = await openCache(cacheName),
+                cached = cache ? cacheBackend(cache, url) : undefined,
+                cachedStored = cached ? await cached.read() : undefined;
+            if (cachedStored?.size)
+                return { backend: cached, stored: cachedStored };
+            return { backend: opfs ?? cached, stored: saved ?? cachedStored };
+        };
         return {
             /** Stored bytes and metadata */
-            stored: async (url: string): Promise<StoredModel | undefined> => {
-                const root = await dir();
-                return root ? await readStored(root, storeName(url)) : undefined;
-            },
+            stored: async (url: string): Promise<StoredModel | undefined> =>
+                (await backendFor(url)).stored,
             /** Download file, resuming stored parts */
             download: async ({
                 url,
@@ -478,17 +613,33 @@ const
                     key = `${dirName}|${url}`,
                     running = downloads.get(key);
                 if (running) return await running;
-                const root = await dir();
-                if (!root) return undefined;
-                const pending = downloadInto(
-                    root,
-                    url,
+                const backend = (await backendFor(url)).backend;
+                if (!backend) return undefined;
+                const pending = downloadParts(
+                    backend,
                     sourceUrl || url,
                     signal,
                     onProgress,
                 )
-                    .catch(error => {
-                        if (isQuotaError(error)) quotaFaults.add(url);
+                    .catch(async error => {
+                        if (isQuotaError(error)) {
+                            quotaFaults.add(url);
+                            throw error;
+                        };
+                        // refused file system falls back
+                        if (isStoreError(error) || error instanceof TypeError) {
+                            const cache = await openCache(cacheName);
+                            if (cache) {
+                                const root = await dir();
+                                if (root) await removeFrom(root, storeName(url));
+                                return await downloadParts(
+                                    cacheBackend(cache, url),
+                                    sourceUrl || url,
+                                    signal,
+                                    onProgress,
+                                );
+                            };
+                        };
                         throw error;
                     })
                     .finally(() => {
@@ -500,16 +651,23 @@ const
             /** Delete stored file and metadata */
             remove: async (url: string): Promise<void> => {
                 quotaFaults.delete(url);
-                const root = await dir();
-                if (!root) return;
-                await removeFrom(root, storeName(url));
+                const
+                    root = await dir(),
+                    cache = await openCache(cacheName);
+                if (root) await removeFrom(root, storeName(url));
+                if (cache) await cacheRemove(cache, url);
             },
             /** Delete whole store directory */
             purge: async (): Promise<void> => {
                 quotaFaults.clear();
                 const root = await storeRoot();
-                if (!root) return;
-                await root.removeEntry(dirName, { recursive: true }).catch(() => { });
+                if (root)
+                    await root.removeEntry(dirName, { recursive: true })
+                        .catch(() => { });
+                try {
+                    if (typeof caches != `undefined`)
+                        await caches.delete(cacheName);
+                } catch { };
             },
         };
     };

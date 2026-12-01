@@ -4239,6 +4239,102 @@ const definitions: Array<{
             },
         },
         {
+            name: `store/cache fallback resumes`,
+            run: async () => {
+                const
+                    url = `https://models.test/cache.litertlm`,
+                    body = new Uint8Array(3000).map((_, index) => index % 251),
+                    requests: Array<Record<string, string>> = [],
+                    stop = new AbortController(),
+                    cacheStore = createModelStore(`ds-chat-cache-test`),
+                    storage = navigator.storage,
+                    original = globalThis.fetch,
+                    directory = storage.getDirectory;
+                let first = true;
+                // block OPFS, keep Cache Storage
+                Object.defineProperty(storage, `getDirectory`, {
+                    configurable: true,
+                    value: () => {
+                        throw new DOMException(`Blocked`, `SecurityError`);
+                    },
+                });
+                globalThis.fetch = (async (
+                    _input: RequestInfo | URL,
+                    init?: RequestInit,
+                ) => {
+                    const headers = (init?.headers || {}) as Record<string, string>;
+                    requests.push(headers);
+                    if (first) {
+                        first = false;
+                        return new Response(new ReadableStream<Uint8Array>({
+                            start(controller) {
+                                controller.enqueue(body.slice(0, 1000));
+                                controller.close();
+                            },
+                        }), {
+                            status: 200,
+                            headers: { 'content-length': `${body.length}` },
+                        });
+                    };
+                    const start = Number(
+                        /bytes=(\d+)-/.exec(headers.Range || ``)?.[1] || 0);
+                    return new Response(body.slice(start), {
+                        status: 206,
+                        headers: {
+                            'content-range':
+                                `bytes ${start}-${body.length - 1}/${body.length}`,
+                        },
+                    });
+                }) as typeof fetch;
+                try {
+                    await caches.delete(`ds-chat-cache-test-parts`);
+                    const stopped = await cacheStore.download({
+                        url,
+                        signal: stop.signal,
+                        onProgress: () => stop.abort(),
+                    }).then(
+                        () => false,
+                        (error: Error) => error.message == `Cancelled`,
+                    );
+                    assertEqual(stopped, true, `cache stop ends download`);
+                    const part = await cacheStore.stored(url);
+                    assertEqual(part?.size, 1000, `cache kept part`);
+                    assertEqual(part?.total, 3000, `cache kept total`);
+                    const resumed = createModelStore(`ds-chat-cache-test`);
+                    const saved = await resumed.download({
+                        url,
+                        onProgress: () => { },
+                    });
+                    if (!saved) throw new Error(`cache store unavailable`);
+                    assertEqual(saved.complete, true, `cache resumed`);
+                    assertEqual(saved.size, 3000, `cache full size`);
+                    assertEqual(
+                        requests[1].Range,
+                        `bytes=1000-2999`,
+                        `cache resume range`,
+                    );
+                    const bytes = new Uint8Array(await saved.file.arrayBuffer());
+                    assertEqual(bytes.length, body.length, `cache length`);
+                    assertEqual(bytes[0], body[0], `cache head`);
+                    assertEqual(bytes[2999], body[2999], `cache tail`);
+                    await resumed.remove(url);
+                    assertEqual(
+                        await resumed.stored(url),
+                        undefined,
+                        `cache removed`,
+                    );
+                } finally {
+                    globalThis.fetch = original;
+                    Object.defineProperty(storage, `getDirectory`, {
+                        configurable: true,
+                        value: directory,
+                    });
+                    await cacheStore.purge();
+                    await caches.delete(`ds-chat-cache-test-parts`);
+                };
+            },
+        },
+        {
             name: `store/changed file restarts`,
             run: async () => {
                 const

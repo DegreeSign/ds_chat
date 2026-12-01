@@ -1,9 +1,11 @@
 # @degreesign/chat
 
-Plug-and-play on-device AI chat for browsers, workers and Node: one model in
-memory, unlimited offline replies in any UI. The package picks the engine,
-manages the download, fits the prompt and reuses the cache; a wllama CPU engine
-and a LiteRT-LM WebGPU engine run it all locally, and every export is typed.
+AI chat for any web app that runs in user's mobile/desktop browser offline,
+using GPU or CPU, with no server or API key.
+
+The package picks the engine, manages the download, fits the prompt and reuses
+the cache; a wllama CPU engine and a LiteRT-LM WebGPU engine run it all locally,
+and every export is typed.
 
 [![npm version](https://img.shields.io/npm/v/@degreesign/chat.svg)](https://www.npmjs.com/package/@degreesign/chat)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](#licensing)
@@ -19,7 +21,7 @@ in the browser, or browse the [architecture
 map](https://degreesign.github.io/ds_chat/architecture.html). The demo downloads
 a model once, about 1.5 GB on the CPU engine or 2.0 GB on WebGPU, and then
 answers on the device. An interrupted download resumes itself on the next
-visit.
+visit. Add `?logging=1` to the demo URL to print engine and store diagnostics.
 
 **[Open the live showcase →](https://degreesign.github.io/ds_chat/)**
 
@@ -470,8 +472,9 @@ falls back to one thread. Under `require-corp` every cross-origin subresource
 must be CORS enabled or carry `Cross-Origin-Resource-Policy`.
 
 Both engines keep resumable parts in the origin private file system, under
-`wllama-store` and `litert-store`. Downloads fetch 32 MB ranges and resume from
-the last committed byte.
+`wllama-store` and `litert-store`, and fall back to 32 MB parts in Cache
+Storage when the file system is unavailable. Downloads fetch 32 MB ranges and
+resume from the last committed byte.
 
 The package ships the wllama binaries under `dist/assets/wllama` and the LiteRT
 wasm under `dist/assets/litert`. Copy both folders next to the app bundle in
@@ -587,6 +590,6 @@ distributed by their authors under their own terms, listed in
 
 ## Keywords
 
-`@degreesign/chat`, on-device AI chat, local LLM, wllama, litert, webgpu,
-gemma, wasm, chat controller, headless chat, TypeScript, browser, speech
-friendly replies.
+`@degreesign/chat`, AI chat for any web app, offline AI, on-device chatbot,
+local LLM, browser AI, GPU or CPU, wllama, litert, webgpu, gemma, TypeScript,
+React, Node, speech friendly replies.
