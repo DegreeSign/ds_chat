@@ -3,6 +3,7 @@ import { contentLength } from './engine';
 import type {
     ModelStore,
     PartBackend,
+    PartWriter,
     ResumePlan,
     StartLlmParams,
     StoredFilePart,
@@ -16,8 +17,10 @@ let
     /** Whether no writable file system */
     unsupported = false;
 const
-    /** Bytes per part, small loss */
-    partBytes = 32 * 1024 * 1024,
+    /** Bytes per request range */
+    rangeBytes = 32 * 1024 * 1024,
+    /** Bytes per committed part */
+    partBytes = 8 * 1024 * 1024,
     /** Attempts with no new bytes */
     maxStalls = 4,
     /** Idle milliseconds before request restarts */
@@ -299,15 +302,26 @@ const
             };
         return {
             read: async () => await readStored(root, name),
-            writePart: async (start, bytes) => {
+            openPart: async (start): Promise<PartWriter> => {
                 const
                     handle = await (await model())
                         .getFileHandle(partName(start), { create: true }),
                     writable = await handle.createWritable?.();
                 if (!writable)
                     throw new DOMException(`No writable`, StoreFault.notSupported);
-                await writable.write(bytes);
-                await writable.close();
+                return {
+                    write: async bytes => {
+                        await writable.write(bytes as Uint8Array<ArrayBuffer>);
+                    },
+                    close: async () => { await writable.close(); },
+                };
+            },
+            clean: async () => {
+                const handle = await model().catch(() => undefined);
+                if (!handle) return;
+                for await (const [name, entry] of storeEntries(handle))
+                    if (entry.kind == `file` && name.endsWith(`.crswap`))
+                        await handle.removeEntry(name).catch(() => { });
             },
             writeMeta: async meta => {
                 await writeMeta(await model(), meta);
@@ -324,14 +338,23 @@ const
         url: string,
     ): PartBackend => ({
         read: async () => await cacheStored(cache, url),
-        writePart: async (start, bytes) => {
-            await cache.put(
-                `${cacheBase(url)}part-${start}`,
-                new Response(bytes, {
-                    headers: { 'content-type': `application/octet-stream` },
-                }),
-            );
+        openPart: async (start): Promise<PartWriter> => {
+            const chunks: BlobPart[] = [];
+            return {
+                write: async bytes => { chunks.push(bytes.slice()); },
+                close: async () => {
+                    await cache.put(
+                        `${cacheBase(url)}part-${start}`,
+                        new Response(new Blob(chunks), {
+                            headers: {
+                                'content-type': `application/octet-stream`,
+                            },
+                        }),
+                    );
+                },
+            };
         },
+        clean: async () => { },
         writeMeta: async meta => {
             await cache.put(
                 `${cacheBase(url)}meta`,
@@ -377,7 +400,7 @@ const
         body,
         onProgress,
         onChunk,
-        writePart,
+        openPart,
     }: {
         start: number,
         skip: number,
@@ -385,21 +408,26 @@ const
         body: ReadableStream<Uint8Array>,
         onProgress: StartLlmParams[`onProgress`],
         onChunk: () => void,
-        writePart: PartBackend[`writePart`],
+        openPart: PartBackend[`openPart`],
     }): Promise<number> => {
         let
             written = start,
             inPart = 0,
             left = skip,
+            writer: PartWriter | undefined,
             reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
         const
-            buffered: Uint8Array<ArrayBuffer> = new Uint8Array(partBytes),
-            /** Commit the part in flight */
-            flush = async () => {
-                if (!inPart) return;
-                const partStart = written - inPart;
-                await writePart(partStart, buffered.subarray(0, inPart));
+            /** Open the part in flight */
+            open = async (partStart: number) => {
+                writer = await openPart(partStart);
                 inPart = 0;
+            },
+            /** Commit the part in flight */
+            commit = async () => {
+                const current = writer;
+                writer = undefined;
+                inPart = 0;
+                if (current) await current.close();
             };
         try {
             const stream = body.getReader();
@@ -415,23 +443,25 @@ const
                     left -= offset;
                 };
                 while (offset < value.byteLength) {
+                    if (!writer) await open(written);
                     const size = Math.min(
                         partBytes - inPart,
                         value.byteLength - offset,
                     );
-                    buffered.set(value.subarray(offset, offset + size), inPart);
+                    const chunk = value.subarray(offset, offset + size);
                     offset += size;
                     inPart += size;
                     written += size;
-                    if (inPart == partBytes) await flush();
+                    await writer!.write(chunk);
+                    if (inPart == partBytes) await commit();
                 };
                 if (written > start)
                     onProgress(total ? written / total : 0, LlmPhase.download);
             };
-            await flush();
+            await commit();
         } catch (error) {
             // keep complete parts and tail
-            await flush().catch(() => { });
+            await commit().catch(() => { });
             await reader?.cancel().catch(() => { });
             throw error;
         };
@@ -466,8 +496,8 @@ const
             if (size && total) onProgress(size / total, LlmPhase.download);
             const
                 end = total
-                    ? Math.min(size + partBytes, total) - 1
-                    : size + partBytes - 1,
+                    ? Math.min(size + rangeBytes, total) - 1
+                    : size + rangeBytes - 1,
                 request = new AbortController(),
                 leave = () => request.abort(),
                 part = { size, total, etag };
@@ -530,7 +560,7 @@ const
                         clearTimeout(idle);
                         idle = setTimeout(leave, idleTimeout);
                     },
-                    writePart: backend.writePart,
+                    openPart: backend.openPart,
                 });
                 if (!plan.total) {
                     await backend.writeMeta({
@@ -615,6 +645,8 @@ const
                 if (running) return await running;
                 const backend = (await backendFor(url)).backend;
                 if (!backend) return undefined;
+                // drop abandoned swap files
+                await backend.clean().catch(() => { });
                 const pending = downloadParts(
                     backend,
                     sourceUrl || url,

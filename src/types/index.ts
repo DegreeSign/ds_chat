@@ -642,12 +642,22 @@ interface StoredModelMeta {
     complete: boolean,
 }
 
+/** One part being written */
+interface PartWriter {
+    /** Append bytes to the part */
+    write: (bytes: Uint8Array) => Promise<void>,
+    /** Commit the part */
+    close: () => Promise<void>,
+}
+
 /** Resumable part backend */
 interface PartBackend {
     /** Stored bytes and metadata */
     read: () => Promise<StoredModel | undefined>,
-    /** Store one complete part */
-    writePart: (start: number, bytes: Uint8Array<ArrayBuffer>) => Promise<void>,
+    /** Open one part for appending */
+    openPart: (start: number) => Promise<PartWriter>,
+    /** Remove abandoned temporary files */
+    clean: () => Promise<void>,
     /** Store metadata */
     writeMeta: (meta: StoredModelMeta) => Promise<void>,
     /** Delete every part */
@@ -1024,6 +1034,7 @@ export type {
     StoreDownloadParams,
     ModelStore,
     PartBackend,
+    PartWriter,
     Runtime,
     EngineChatParams,
     StartLlmParams,

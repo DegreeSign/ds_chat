@@ -522,7 +522,7 @@ const step = (ids, text) => ({ ids, text });
 f(`host`, `host`, `host app`, `host app`, 0, true);
 f(`entry`, `entry`, `index.ts`, `src/index.ts`, 56);
 f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 106);
-f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1052);
+f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1063);
 f(`chat`, `entry`, `chat.ts`, `src/chat/chat.ts`, 305);
 f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 595);
 f(`prompts`, `entry`, `prompts.ts`, `src/describe/prompts.ts`, 107);
@@ -535,7 +535,7 @@ f(`engine`, `engines`, `engine.ts`, `src/engines/engine.ts`, 645);
 f(`wllama`, `engines`, `wllama.ts`, `src/engines/wllama.ts`, 501);
 f(`threads`, `engines`, `threads.ts`, `src/engines/threads.ts`, 7);
 f(`litert`, `engines`, `litert.ts`, `src/engines/litert.ts`, 657);
-f(`store`, `engines`, `store.ts`, `src/engines/store.ts`, 681);
+f(`store`, `engines`, `store.ts`, `src/engines/store.ts`, 713);
 f(`images`, `engines`, `images.ts`, `src/engines/images.ts`, 179);
 f(`loader`, `engines`, `loader.js`, `src/engines/loader.js`, 6);
 f(`litertLoader`, `engines`, `litertLoader.js`,
@@ -826,10 +826,10 @@ n(`types`, `load`, 562, `RuntimeLoadParams · RuntimeLoadWaiter`,
     + ` · report · settle`,
     `One load request and one caller waiting on the load it joined`);
 n(`types`, `store`, 613, `StoredPart · StoredFilePart · StoredModel`
-    + ` · StoredModelMeta · PartBackend · ResumePlan · StoreDownloadParams`
-    + ` · ModelStore`,
+    + ` · StoredModelMeta · PartWriter · PartBackend · ResumePlan`
+    + ` · StoreDownloadParams · ModelStore`,
     `size · total · etag · start · complete · file · signal`
-    + ` · stored · download · remove · purge`,
+    + ` · write · close · openPart · clean · stored · download · remove · purge`,
     `What the model file store keeps in its parts and metadata, where one`
     + ` response resumes, one download request and one engine store`);
 n(`types`, `params`, 689, `EngineChatParams · StartLlmParams`
@@ -1201,81 +1201,81 @@ n(`litertLoader`, `loadLitert`, 3, `loadLitert`,
     `import() of the bundled engine-litert chunk, fetched on demand`);
 
 // model file store
-n(`store`, `dir`, 20, `partBytes · maxStalls · idleTimeout`
-    + ` · storeFaults · downloads · quotaFaults · unsupported`,
-    `32 MiB · 4 · 30000 · Set<StoreFault> · Map<string, Promise>`
-    + ` · Set<string> · boolean`,
-    `The part size, the stall budget, the file system failures, the downloads`
-    + ` in flight, the URLs whose storage filled and whether this process has`
-    + ` no writable file system`);
-n(`store`, `storeName`, 41, `storeName`, `(url) => string`,
+n(`store`, `dir`, 21, `rangeBytes · partBytes · maxStalls · idleTimeout`
+    + ` · storeFaults · downloads · quotaFaults · cacheOrigin · unsupported`,
+    `32 MiB · 8 MiB · 4 · 30000 · Set<StoreFault> · Map<string, Promise>`
+    + ` · Set<string> · string · boolean`,
+    `The request range and committed part sizes, the stall budget, the file`
+    + ` system failures, the downloads in flight, the URLs whose storage filled,`
+    + ` the cache origin and whether this process has no writable file system`);
+n(`store`, `storeName`, 44, `storeName`, `(url) => string`,
     `Stable model directory name for one URL, a hash and the file name`);
-n(`store`, `parts`, 52, `partName · partOffset · chainParts`,
+n(`store`, `parts`, 55, `partName · partOffset · chainParts`,
     `(start) => string · (name) => number · (parts) => StoredFilePart[]`,
     `Name one part by its byte offset, read that offset back, and keep only`
     + ` the contiguous chain from zero`);
-n(`store`, `storeRoot`, 71, `storeRoot`,
+n(`store`, `storeRoot`, 74, `storeRoot`,
     `() => Promise<FileSystemDirectoryHandle | undefined>`,
     `Open the origin private file system, absent in Node`);
-n(`store`, `cache`, 82, `cacheBase · openCache`,
+n(`store`, `cache`, 85, `cacheBase · openCache`,
     `(url) => string · (name) => Promise<Cache?>`,
     `Synthetic Cache Storage keys and the fallback part cache`);
-n(`store`, `meta`, 89, `modelDir · parseMeta · readMeta · writeMeta`,
+n(`store`, `meta`, 92, `modelDir · parseMeta · readMeta · writeMeta`,
     `(dir, name) => Promise<FileSystemDirectoryHandle?>`
     + ` · (handle) => Promise<StoredModelMeta?>`,
     `Open one model directory, parse its metadata file, read and write the`
     + ` size and entity tag beside the parts`);
-n(`store`, `parthandling`, 132, `storeEntries · removeParts · readParts`,
+n(`store`, `parthandling`, 135, `storeEntries · removeParts · readParts`,
     `(dir) => AsyncIterable · Promise<void> · Promise<Blob?>`,
     `Iterate one directory, delete stale parts, and compose the contiguous`
     + ` prefix into one Blob`);
-n(`store`, `readLegacy`, 174, `readLegacy`, `(dir, name) => Promise<StoredModel?>`,
+n(`store`, `readLegacy`, 177, `readLegacy`, `(dir, name) => Promise<StoredModel?>`,
     `Read a model an older version stored as one file and metadata`);
-n(`store`, `removeFrom`, 196, `removeFrom`, `(dir, name) => Promise<void>`,
+n(`store`, `removeFrom`, 199, `removeFrom`, `(dir, name) => Promise<void>`,
     `Delete one model directory, its parts and its metadata`);
-n(`store`, `readStored`, 204, `readStored`, `(dir, name) => Promise<StoredModel?>`,
+n(`store`, `readStored`, 207, `readStored`, `(dir, name) => Promise<StoredModel?>`,
     `Stored bytes plus metadata, complete once the parts reach the total`);
-n(`store`, `cacheStored`, 227, `cacheStored · cacheRemove`,
+n(`store`, `cacheStored`, 230, `cacheStored · cacheRemove`,
     `(cache, url) => Promise<StoredModel?> · Promise<void>`,
     `Read cached parts into a Blob, delete every cached part of one model`);
-n(`store`, `backends`, 282, `opfsBackend · cacheBackend`,
+n(`store`, `backends`, 285, `opfsBackend · cacheBackend`,
     `(root, name) => PartBackend · (cache, url) => PartBackend`,
-    `Write one complete part to the file system or to Cache Storage and read`
-    + ` the stored model back`);
-n(`store`, `resumePlan`, 344, `resumePlan`, `(response, part) => ResumePlan?`,
+    `Append one part to the file system or Cache Storage, remove abandoned`
+    + ` temporary files and read the stored model back`);
+n(`store`, `resumePlan`, 367, `resumePlan`, `(response, part) => ResumePlan?`,
     `Accept a 206 that continues the parts and matches their size and entity`
     + ` tag, trust the request when the host hides the range`);
-n(`store`, `readBody`, 373, `readBody`,
-    `({ start, skip, total, body, onProgress, onChunk, writePart })`
+n(`store`, `readBody`, 396, `readBody`,
+    `({ start, skip, total, body, onProgress, onChunk, openPart })`
     + ` => Promise<number>`,
-    `Buffer one response body into 32 MiB parts, skip a replayed prefix,`
-    + ` write every part, cancel the reader on failure, report absolute`
+    `Append one response body into 8 MiB parts, skip a replayed prefix,`
+    + ` commit every part, cancel the reader on failure, report absolute`
     + ` progress and reset the idle timer on each chunk`);
-n(`store`, `downloadParts`, 441, `downloadParts`,
+n(`store`, `downloadParts`, 471, `downloadParts`,
     `(backend, sourceUrl, signal, onProgress) => Promise<StoredModel>`,
     `Request a bounded range of the missing bytes, stop early when the room`
     + ` cannot hold them, retry a stalled or cut connection from the last`
     + ` committed part, check size and etag, replay a full body over stored`
     + ` parts and keep every part on any failure`);
-n(`store`, `isStoreError`, 562, `isStoreError`, `(error) => boolean`,
+n(`store`, `isStoreError`, 592, `isStoreError`, `(error) => boolean`,
     `A refused file system write means the download uses Cache Storage`);
-n(`store`, `isQuotaError`, 567, `isQuotaError`, `(error) => boolean`,
+n(`store`, `isQuotaError`, 597, `isQuotaError`, `(error) => boolean`,
     `A quota failure means the load streams and skips the cache`);
-n(`store`, `createModelStore`, 570, `createModelStore`,
+n(`store`, `createModelStore`, 600, `createModelStore`,
     `(dirName) => ModelStore`,
     `Open one engine's directory and return stored, download, remove and`
     + ` purge over it, preferring the file system and falling back to Cache`
     + ` Storage`);
-n(`store`, `stored`, 600, `store.stored`, `(url) => Promise<StoredModel?>`,
+n(`store`, `stored`, 630, `store.stored`, `(url) => Promise<StoredModel?>`,
     `Bytes and metadata of one stored model file`);
-n(`store`, `download`, 603, `store.download`,
+n(`store`, `download`, 633, `store.download`,
     `({ url, signal, onProgress }) => Promise<StoredModel?>`,
     `Share one download per store and URL, undefined without a file system,`
-    + ` remember a full storage so the next call streams, retry refused writes`
-    + ` through Cache Storage`);
-n(`store`, `remove`, 652, `store.remove`, `(url) => Promise<void>`,
+    + ` remember a full storage so the next call streams, drop abandoned`
+    + ` temporary files, retry refused writes through Cache Storage`);
+n(`store`, `remove`, 684, `store.remove`, `(url) => Promise<void>`,
     `Delete one stored model file and its metadata`);
-n(`store`, `purge`, 661, `store.purge`, `() => Promise<void>`,
+n(`store`, `purge`, 693, `store.purge`, `() => Promise<void>`,
     `Delete the whole engine store directory and every model file in it`);
 
 // image resizing

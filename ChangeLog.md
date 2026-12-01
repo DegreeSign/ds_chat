@@ -3,7 +3,6 @@
 ## 1.9.0
 
 - Add `ChatPreloadInput.signal`, stop an unclaimed preload.
-- Relax `gpuAdapter` to reject fallback adapters only.
 
 ## 1.8.0
 

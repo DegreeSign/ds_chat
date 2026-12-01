@@ -472,9 +472,9 @@ falls back to one thread. Under `require-corp` every cross-origin subresource
 must be CORS enabled or carry `Cross-Origin-Resource-Policy`.
 
 Both engines keep resumable parts in the origin private file system, under
-`wllama-store` and `litert-store`, and fall back to 32 MB parts in Cache
+`wllama-store` and `litert-store`, and fall back to 8 MB parts in Cache
 Storage when the file system is unavailable. Downloads fetch 32 MB ranges and
-resume from the last committed byte.
+commit 8 MB parts, resuming from the last committed byte.
 
 The package ships the wllama binaries under `dist/assets/wllama` and the LiteRT
 wasm under `dist/assets/litert`. Copy both folders next to the app bundle in
