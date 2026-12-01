@@ -49,9 +49,8 @@ Load `npm` skill of `@degreesign/skills` on start (probably already installed)
   never wrapped, at most 100 columns. Explain each item in three to seven words.
 - Keep `docs/architecture.html` current with every change. Update the file line
   counts, node line numbers, added or removed helpers, edges and the send flow
-  in the same change, so the map never drifts from the source. A version bump
-  is a change too: update the `@degreesign/chat` version label on the
-  `package.json` node in the same edit as `package.json`.
+  in the same change, so the map never drifts from the source. The map carries
+  no version, so a version bump alone needs no architecture edit.
 - Model weights are never stored in the repository. The engines own their
   caches.
 - `describeImages` describes with `qwen3-vl-2b-instruct`, its Q4_K_M build.
