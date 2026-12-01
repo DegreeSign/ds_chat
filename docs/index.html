@@ -3730,6 +3730,7 @@ cancel();</code></pre>
             let cancel = null;
             let busy = false;
             let resuming = false;
+            let resumeCall = null;
             let rememberedPercent = -1;
             let finished = true;
             let sawRequesting = false;
@@ -4044,7 +4045,10 @@ cancel();</code></pre>
             };
 
             const endResume = () => {
+                const call = resumeCall;
                 resuming = false;
+                resumeCall = null;
+                call?.abort();
                 setBusy(false);
             };
 
@@ -4101,6 +4105,8 @@ cancel();</code></pre>
             const resumeDownload = async () => {
                 const saved = resumeRecord();
                 if (!saved) return;
+                const call = new AbortController();
+                resumeCall = call;
                 resuming = true;
                 setBusy(true);
                 progress.hidden = false;
@@ -4124,6 +4130,7 @@ cancel();</code></pre>
                 if (!resuming) return;
                 const loaded = await mod.preloadModel({
                     model: saved.model,
+                    signal: call.signal,
                     limits: { maxReplyTokens: 1024, gpuShare: 1 },
                     onStatus: resumeStatus,
                 });
@@ -4221,13 +4228,10 @@ cancel();</code></pre>
 
             const stopReply = () => {
                 if (resuming) {
-                    // preload cannot cancel, stop waiting
                     forgetDownload();
-                    progress.hidden = true;
-                    setStatus(
-                        `Stopped waiting. The download continues in the background.`,
-                    );
                     endResume();
+                    progress.hidden = true;
+                    setStatus(`Download stopped. Send a message to continue.`);
                     return;
                 }
                 forgetDownload();
@@ -4239,7 +4243,7 @@ cancel();</code></pre>
             };
 
             const resetDemo = () => {
-                resuming = false;
+                endResume();
                 forgetDownload();
                 runId += 1;
                 const call = cancel;

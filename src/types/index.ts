@@ -309,7 +309,7 @@ interface ChatInput {
 }
 
 /** Model preload request */
-type ChatPreloadInput = Pick<ChatInput, ChatPreloadField>;
+type ChatPreloadInput = Pick<ChatInput, ChatPreloadField> & { signal?: AbortSignal };
 
 /** Stop request or model */
 type CancelChat = () => void;
@@ -596,7 +596,7 @@ interface RuntimeLoadParams {
     assets?: Partial<WllamaAssets>,
     /** Engine logging flag */
     logging?: boolean,
-    /** Stop awaiting shared load */
+    /** Stop waiting, abort unclaimed */
     signal?: AbortSignal,
     onProgress: (progress: number, phase: LlmPhase) => void,
 }

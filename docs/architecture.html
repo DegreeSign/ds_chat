@@ -522,15 +522,15 @@ const step = (ids, text) => ({ ids, text });
 f(`host`, `host`, `host app`, `host app`, 0, true);
 f(`entry`, `entry`, `index.ts`, `src/index.ts`, 56);
 f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 106);
-f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1009);
-f(`chat`, `entry`, `chat.ts`, `src/chat/chat.ts`, 304);
+f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1039);
+f(`chat`, `entry`, `chat.ts`, `src/chat/chat.ts`, 305);
 f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 595);
 f(`prompts`, `entry`, `prompts.ts`, `src/describe/prompts.ts`, 107);
 f(`estimate`, `entry`, `estimate.ts`, `src/describe/estimate.ts`, 55);
 f(`deprecated`, `entry`, `deprecated.ts`, `src/describe/deprecated.ts`, 155);
 f(`log`, `runtime`, `log.ts`, `src/core/log.ts`, 7);
 f(`llm`, `runtime`, `service.ts`, `src/chat/service.ts`, 362);
-f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 168);
+f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 183);
 f(`engine`, `engines`, `engine.ts`, `src/engines/engine.ts`, 645);
 f(`wllama`, `engines`, `wllama.ts`, `src/engines/wllama.ts`, 501);
 f(`threads`, `engines`, `threads.ts`, `src/engines/threads.ts`, 7);
@@ -578,8 +578,8 @@ n(`host`, `input`, 0, `ChatInput`,
     `One request, assembled and owned by the host app, without a model the`
     + ` package picks the GPU build when an adapter exists`);
 n(`host`, `preload`, 0, `ChatPreloadInput`,
-    `model? · limits · logging · onStatus`,
-    `Model preload request, the subset of ChatInput that createChat does not own`);
+    `model? · limits · logging · onStatus · signal`,
+    `The model preload request, the chat fields plus a stop signal`);
 n(`host`, `describe`, 0, `DescribeImageInput`,
     `image · systemRulesOverride · signal · limits · logging · onStatus`
     + ` · onEstimate · onSpeed · onText`,
@@ -626,11 +626,12 @@ n(`chat`, `cancel`, 209, `cancel`, `(call: ActiveCall) => void`,
     + ` that answered`);
 n(`chat`, `createPreloadOn`, 241, `createPreloadOn`,
     `(service: Runtime) => (input?: ChatPreloadInput) => Promise<boolean>`,
-    `Testable preload factory over one runtime`);
-n(`chat`, `preloadModel`, 291, `preloadModel`,
+    `Testable preload factory over one runtime, its signal drops an`
+    + ` unclaimed load`);
+n(`chat`, `preloadModel`, 292, `preloadModel`,
     `(input?: ChatPreloadInput) => Promise<boolean>`,
     `Download and load a model before the first chat, bound to the singleton`);
-n(`chat`, `clearModelCache`, 293, `clearModelCache`, `() => Promise<void>`,
+n(`chat`, `clearModelCache`, 294, `clearModelCache`, `() => Promise<void>`,
     `Release the loaded model and delete every cached model file`);
 n(`describe`, `describeImage`, 585, `describeImage`,
     `(input: DescribeImageInput) => Promise<string>`,
@@ -789,8 +790,8 @@ n(`types`, `snapshots`, 257, `ChatStatusSnapshot`,
 n(`types`, `input`, 280, `ChatInput · CancelChat`,
     `(input: ChatInput) => CancelChat`,
     `The chat input and the cancel handle createChat returns`);
-n(`types`, `preload`, 304, `ChatPreloadInput`,
-    `Pick<ChatInput, ChatPreloadField>`,
+n(`types`, `preload`, 312, `ChatPreloadInput`,
+    `Pick<ChatInput, ChatPreloadField> & { signal?: AbortSignal }`,
     `The model preload subset a host may call before the first chat`);
 n(`types`, `describe`, 309,
     `EstimateEntry · EstimateReport · DescribeImageInput`
@@ -917,52 +918,51 @@ n(`llm`, `runtime`, 360, `runtime`, `createRuntime()`,
     `The process-wide loaded models`);
 
 // model catalog
-n(`models`, `llmModels`, 14, `llmModels`, `ChatModel[5]`,
+n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[6]`,
     `qwen3_vl_2b on the CPU, the qwen3_vl_2b_instruct describer and its`
-    + ` Q3_K_M twin with their Q8_0 mmproj, and the text-only`
-    + ` gemma4_e2b_limited and gemma4_e2b_web builds on WebGPU, every`
-    + ` artifact pinned to a commit`);
-n(`models`, `defaultModel`, 9, `defaultModel`,
+    + ` Q3_K_M twin with their Q8_0 mmproj, the text-only gemma4_e2b_qat`
+    + ` on the CPU, and gemma4_e2b_limited and gemma4_e2b_web on WebGPU,`
+    + ` every artifact pinned to a commit`);
+n(`models`, `defaultModel`, 10, `defaultModel`,
     `Promise<ChatModelId | undefined> | undefined`,
     `The device default probed once per session, shared by every caller`);
-n(`models`, `gpuProbeTimeout`, 13, `gpuProbeTimeout`, `1500`,
+n(`models`, `gpuProbeTimeout`, 14, `gpuProbeTimeout`, `1500`,
     `Milliseconds a WebGPU adapter probe may hang before the CPU wins`);
-n(`models`, `snapshots`, 85, `size`,
+n(`models`, `snapshots`, 96, `size`,
     `cpuContextWindow`,
     `8k context on the CPU engine, the desktop default`);
-n(`models`, `mobileWindow`, 87, `size`,
+n(`models`, `mobileWindow`, 98, `size`,
     `mobileCpuContextWindow`,
     `4k context on a phone, the smaller cache keeps the tab alive`);
-n(`models`, `litertWindow`, 89, `size`,
+n(`models`, `litertWindow`, 100, `size`,
     `litertContextWindow`,
     `32k context on the desktop GPU engine, the wasm heap holds the model`);
-n(`models`, `mobileLitertWindow`, 91, `size`,
+n(`models`, `mobileLitertWindow`, 102, `size`,
     `mobileLitertContextWindow`,
     `16k context on a phone, half the desktop GPU cache`);
-n(`models`, `mobileDevice`, 93, `mobileDevice`,
+n(`models`, `mobileDevice`, 104, `mobileDevice`,
     `(nav?) => boolean`,
     `Client hints first, then the user agent, a touch Mac counts as iPad`);
-n(`models`, `contextWindow`, 105, `contextWindow`,
+n(`models`, `contextWindow`, 116, `contextWindow`,
     `(model) => number`,
     `The CPU or LiteRT window of one catalog entry, smaller on a phone`);
-n(`models`, `findLlmModel`, 114, `findLlmModel`,
+n(`models`, `findLlmModel`, 125, `findLlmModel`,
     `(id?) => ChatModel | undefined`,
     `Catalog lookup by stable id`);
-n(`models`, `gpuAdapter`, 117, `gpuAdapter`,
+n(`models`, `gpuAdapter`, 132, `gpuAdapter`,
     `() => Promise<boolean>`,
-    `True when the browser hands out a WebGPU adapter within the timeout,`
-    + ` false in Node`);
-n(`models`, `defaultLlmModel`, 137, `defaultLlmModel`,
+    `True when a hardware WebGPU adapter arrives in time, false in Node`);
+n(`models`, `defaultLlmModel`, 152, `defaultLlmModel`,
     `() => Promise<ChatModelId | undefined>`,
     `The Gemma build when an adapter exists, else the CPU model, memoized`);
-n(`models`, `resolveLlmModel`, 145, `resolveLlmModel`,
+n(`models`, `resolveLlmModel`, 160, `resolveLlmModel`,
     `(id?) => Promise<ChatModel | undefined>`,
     `The requested model, or the device default`);
-n(`models`, `supportsImages`, 148, `supportsImages`,
+n(`models`, `supportsImages`, 163, `supportsImages`,
     `(model) => boolean`,
     `The CPU projector or the LiteRT file of that catalog entry decides`
     + ` vision`);
-n(`models`, `supportsAudio`, 151, `supportsAudio`,
+n(`models`, `supportsAudio`, 166, `supportsAudio`,
     `(model) => boolean`,
     `The projector audio flag or the LiteRT file of that catalog entry`
     + ` decides audio`);
@@ -1965,7 +1965,8 @@ const FLOWS = {
         steps: [
             step([`host.preload`, `chat.preloadModel`, `llm.load`],
                 ` Optional: a preload starts the same load early, so the`
-                + ` first send joins it or finds the model ready.`),
+                + ` first send joins it or finds the model ready; its`
+                + ` signal stops an unclaimed load.`),
             step([`host.input`, `chat.createChat`],
                 ` The host passes the model or omits it, the whole message`
                 + ` list, budgets and the callbacks.`),

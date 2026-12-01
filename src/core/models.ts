@@ -124,12 +124,9 @@ const
     /** Find catalog entry by id */
     findLlmModel = (id?: string): ChatModel | undefined =>
         id ? llmModels.find(model => model.id == id) : undefined,
-    /** Whether adapter data is usable */
+    /** Whether adapter is hardware */
     usableGpu = (adapter: GpuAdapter): boolean =>
-        !!adapter.info?.vendor?.trim()
-        && !!adapter.info?.architecture?.trim()
-        && adapter.info?.vendor != `google`
-        && adapter.info?.isFallbackAdapter !== true
+        adapter.info?.isFallbackAdapter !== true
         && adapter.isFallbackAdapter !== true,
     /** Whether browser has WebGPU adapter */
     gpuAdapter = async (force = false): Promise<boolean> => {

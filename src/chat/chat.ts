@@ -262,6 +262,7 @@ const
             wasReady = service.ready(model.id),
             loaded = await service.load({
                 model,
+                signal: input.signal,
                 limits: resolveLlmLimits(input.limits, !!model.litert),
                 logging: input.logging === true,
                 onProgress: (value, next) => {

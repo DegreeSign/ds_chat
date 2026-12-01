@@ -684,9 +684,12 @@ const definitions: Array<{
             name: `models/gpu usable`,
             run: async () => {
                 await withGpu(async () => {
-                    assertEqual(await gpuAdapter(), false, `sparse adapter`);
+                    assertEqual(await gpuAdapter(), true, `sparse adapter`);
                     assertEqual(await gpuAdapter(true), true, `forced adapter`);
                 }, { info: {} });
+                await withGpu(async () => {
+                    assertEqual(await gpuAdapter(), true, `bare adapter`);
+                }, {});
                 await withGpu(async () => {
                     assertEqual(await gpuAdapter(), true, `complete adapter`);
                 }, { info: { vendor: `intel`, architecture: `gen-12lp` } });
@@ -2293,6 +2296,26 @@ const definitions: Array<{
                 gate.resolve();
                 assertEqual(await loading, false, `cancelled load`);
                 assertEqual(runtime.status(), LlmStatus.idle, `idle after cancel`);
+            },
+        },
+        {
+            name: `preload/signal stops load`,
+            run: async () => {
+                const
+                    gate = deferred(),
+                    { runtime } = runtimeWith({ loadGate: gate.promise }),
+                    controller = new AbortController(),
+                    preload = createPreloadOn(runtime)({
+                        model: ChatModelId.qwen3_vl_2b,
+                        signal: controller.signal,
+                        onStatus: () => { },
+                    });
+                await sleep(0);
+                controller.abort();
+                gate.resolve();
+                assertEqual(await preload, false, `stopped preload`);
+                assertEqual(runtime.ready(), false, `no model ready`);
+                assertEqual(runtime.status(), LlmStatus.idle, `idle after stop`);
             },
         },
         {

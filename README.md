@@ -165,12 +165,13 @@ CPU engine ignores `gpuShare`; the GPU engine applies it after prefill.
 
 Call `preloadModel` before the first `createChat` to load early. It resolves
 `true` when the runtime is ready and `false` when the model is unknown,
-unsupported or failed. A preload owns no cancel function, so a cancelled chat
-leaves its download running.
+unsupported or failed, or when its signal stops the load.
 
-`ChatPreloadInput` takes `model?`, `limits?`, `logging?` and `onStatus?`. The
-final snapshot reports `ready: true`, `phase: LlmPhase.load` and `percent: 100`
-on success, or an `error` with `availability: ChatStatus.offline` on failure.
+`ChatPreloadInput` takes `model?`, `limits?`, `logging?`, `onStatus?` and
+`signal?`. Aborting the signal drops this wait; an unclaimed load stops and
+keeps its committed parts, while a load a chat shares keeps going. The final
+snapshot reports `ready: true`, `phase: LlmPhase.load` and `percent: 100` on
+success, or an `error` with `availability: ChatStatus.offline` on failure.
 
 ### Describe one image
 
@@ -410,14 +411,14 @@ user:      {next turn}
 
 A request without `model` picks `gemma4_e2b_limited` when the browser exposes a
 usable WebGPU adapter and `qwen3_vl_2b` when it does not. `gpuAdapter()` rejects
-adapters that hide their vendor or architecture, report `google`, or are
-software fallbacks; pass `true` to force the probe. Every snapshot reports the
-running build in `model`. Check before blaming the package:
+software fallback adapters only, so missing adapter metadata no longer matters;
+pass `true` to force the probe. Every snapshot reports the running build in
+`model`. Check before blaming the package:
 
 ```js
 const adapter = await navigator.gpu?.requestAdapter();
 adapter
-    ? `${adapter.info.vendor} ${adapter.info.architecture}`
+    ? `${adapter.info?.vendor} ${adapter.info?.architecture}`
     : `no adapter`;
 ```
 
