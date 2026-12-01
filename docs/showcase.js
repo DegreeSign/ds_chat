@@ -42,6 +42,7 @@ let userBubble = null;
 let lastPrompt = ``;
 let reply = ``;
 let runId = 0;
+let resumedModel = null;
 const history = [];
 
 systemEl.value =
@@ -431,23 +432,8 @@ const resumeDownload = async () => {
         return;
     }
     if (!resuming) return;
-    const
-        gpu = await mod.gpuAdapter(),
-        current = gpu
-            ? mod.ChatModelId.gemma4_e2b_limited
-            : mod.ChatModelId.qwen3_vl_2b;
-    // stale parts free the quota
-    if (saved.model != current) {
-        await mod.clearModelCache();
-        forgetDownload();
-        endResume();
-        progress.hidden = true;
-        setStatus(
-            `Cleared ${modelLabel(saved.model)}. Send a message ` +
-            `to download ${modelLabel(current)}.`,
-        );
-        return;
-    };
+    // resume the saved model
+    resumedModel = saved.model;
     const loaded = await mod.preloadModel({
         model: saved.model,
         signal: call.signal,
@@ -518,6 +504,7 @@ const submit = async (event) => {
     try {
         const call = mod.createChat({
             messages,
+            model: resumedModel || undefined,
             limits: { maxReplyTokens: 1024, gpuShare: 1 },
             logging,
             onResponse: (value) => {
@@ -578,6 +565,7 @@ const resetDemo = () => {
     userBubble = null;
     lastPrompt = ``;
     history.length = 0;
+    resumedModel = null;
     thread.replaceChildren(empty);
     empty.hidden = false;
     setBusy(false);
