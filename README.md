@@ -355,6 +355,10 @@ passes `logging: true`.
 | `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No |
 | `gemma4_e2b_limited` | Gemma 4 E2B limited | Yes | No | No | No | Yes |
 | `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes |
+| `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes |
+| `qwen3_5_4b` | Qwen3.5 4B | Yes | No | No | No | Yes |
+| `minicpm5_2b` | MiniCPM5 2B | Yes | No | No | No | Yes |
+| `internvl3_5_2b` | InternVL3.5 2B | No | Yes | No | No | Yes |
 
 Every artifact is pinned to a repository revision, so a download always yields
 the exact file that was validated. A projector may live in another repository
@@ -381,6 +385,19 @@ already ships the file can set the optional `cpu.url` to skip the download.
 build, text-only like the limited build and pinned to the same revision. Use it
 when a GPU produces incoherent replies with the current file, as an A/B test on
 the same device; the default pick stays `gemma4_e2b_limited`.
+
+`qwen3_5_2b` loads the 2.1 GB `Qwen3.5-2B_int8.litertlm` text build with a
+4096 token context. It answers directly and has no reasoning pass.
+
+`qwen3_5_4b` loads the 2.7 GB mixed INT4 GPU composite build of Qwen3.5 4B for
+LiteRT-LM 0.19.x, with a 4096 token context and a thinking switch.
+
+`minicpm5_2b` loads the 1.6 GB `MiniCPM5-2B_int4.litertlm` text build with a
+4096 token context. It declares a thought channel and a thinking switch.
+
+`internvl3_5_2b` loads the 1.6 GB `model.litertlm` vision build with a
+Qwen3-1.7B decoder and a 2048 token context. Each image takes 256 vision
+tokens.
 
 ## Prompt assembly
 

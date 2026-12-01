@@ -91,6 +91,59 @@ const
                 audio: false,
             },
         },
+        {
+            // text-only 2B GPU
+            id: ChatModelId.qwen3_5_2b,
+            reasoning: false,
+            litert: {
+                repo: `litert-community/Qwen3.5-2B`,
+                file: `Qwen3.5-2B_int8.litertlm`,
+                revision: `ab919e9d348ec29deb9b5c3c9c559dd50a3a147d`,
+                context: 4096,
+                vision: false,
+                audio: false,
+            },
+        },
+        {
+            // text-only 4B GPU
+            id: ChatModelId.qwen3_5_4b,
+            reasoning: true,
+            litert: {
+                repo: `litert-community/Qwen3.5-4B`,
+                file: `Qwen3.5-4B_mixed_int4_gpu_composite_v0190.litertlm`,
+                revision: `fbb2224ddec0ae5e4c834547c2e2fc326736477a`,
+                context: 4096,
+                vision: false,
+                audio: false,
+            },
+        },
+        {
+            // text-only 2B GPU
+            id: ChatModelId.minicpm5_2b,
+            reasoning: true,
+            litert: {
+                repo: `litert-community/MiniCPM5-2B`,
+                file: `MiniCPM5-2B_int4.litertlm`,
+                revision: `ad9c1b589c56dd3f442788ac4271d43983de6fb3`,
+                context: 4096,
+                vision: false,
+                audio: false,
+            },
+        },
+        {
+            // vision 2B GPU
+            id: ChatModelId.internvl3_5_2b,
+            reasoning: false,
+            litert: {
+                repo: `litert-community/InternVL3_5-2B`,
+                file: `model.litertlm`,
+                revision: `1779652e5c421462d35583c4218864404154fbc9`,
+                context: 2048,
+                visionTokens: 256,
+                vision: true,
+                audio: false,
+            },
+        },
     ],
     /** CPU context window, 8k tokens */
     cpuContextWindow = 8192, // max 262_400
@@ -113,14 +166,20 @@ const
             || (/Macintosh/.test(agent) && client.maxTouchPoints > 1);
     },
     /** Context window of one model */
-    contextWindow = (model: ChatModel): number =>
-        model.litert
-            ? mobileDevice()
+    contextWindow = (model: ChatModel): number => {
+        const
+            mobile = mobileDevice(),
+            litert = model.litert;
+        if (litert) {
+            const gpuWindow = mobile
                 ? mobileLitertContextWindow
-                : litertContextWindow
-            : mobileDevice()
-                ? mobileCpuContextWindow
-                : cpuContextWindow,
+                : litertContextWindow;
+            return litert.context
+                ? Math.min(litert.context, gpuWindow)
+                : gpuWindow;
+        }
+        return mobile ? mobileCpuContextWindow : cpuContextWindow;
+    },
     /** Find catalog entry by id */
     findLlmModel = (id?: string): ChatModel | undefined =>
         id ? llmModels.find(model => model.id == id) : undefined,

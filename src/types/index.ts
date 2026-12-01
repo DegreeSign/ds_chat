@@ -230,6 +230,10 @@ interface ChatModel {
         file: string,
         /** Optional pinned repository revision */
         revision?: string,
+        /** Context window cap */
+        context?: number,
+        /** Vision tokens per image */
+        visionTokens?: number,
         /** Whether the build accepts images */
         vision: boolean,
         /** Whether the build accepts audio */

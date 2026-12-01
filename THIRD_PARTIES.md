@@ -58,6 +58,30 @@ in the [`models`](models) directory for reference.
 - Source: https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF
 - Contents: the Gemma 4 E2B QAT checkpoint in UD-Q4_K_XL GGUF form.
 
+### Qwen3.5 2B
+
+- License: Apache License 2.0
+- Source: https://huggingface.co/litert-community/Qwen3.5-2B
+- Contents: the Qwen3.5 2B text decoder in `.litertlm` form.
+
+### Qwen3.5 4B
+
+- License: Apache License 2.0
+- Source: https://huggingface.co/litert-community/Qwen3.5-4B
+- Contents: the Qwen3.5 4B text decoder in mixed INT4 `.litertlm` form.
+
+### MiniCPM5 2B
+
+- License: Apache License 2.0
+- Source: https://huggingface.co/litert-community/MiniCPM5-2B
+- Contents: the MiniCPM5 2B text decoder in INT4 `.litertlm` form.
+
+### InternVL3.5 2B
+
+- License: Apache License 2.0
+- Source: https://huggingface.co/litert-community/InternVL3_5-2B
+- Contents: the InternVL3.5 2B vision-language checkpoint in `.litertlm` form.
+
 ## Attribution
 
 Each engine and weight set remains the property of its authors and is governed

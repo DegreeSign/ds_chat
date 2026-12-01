@@ -5,7 +5,6 @@ let
     busy = false,
     resuming = false,
     resumeCall = null,
-    rememberedPercent = -1,
     finished = true,
     sawRequesting = false,
     assistantBubble = null,
@@ -13,24 +12,46 @@ let
     lastPrompt = ``,
     reply = ``,
     runId = 0,
-    resumedModel = null,
+    modelStates = {},
+    selectedModel = null,
+    liveModel = null,
     activeLink = null;
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.0.4`,
+    VERSION = `2.1.0`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
-    RESUME_KEY = `ds_chat_demo_download`,
+    MODEL_KEY = `ds_chat_demo_models`,
+    SELECT_KEY = `ds_chat_demo_model`,
     logging = new URLSearchParams(window.location.search)
         .get(`logging`) === `1`,
     BACKENDS = { gpu: `WebGPU`, cpu: `CPU` },
     MODELS = {
+        auto: `Auto (recommended)`,
+        [`qwen3.5-4b`]: `Qwen3.5 4B`,
+        [`qwen3.5-2b`]: `Qwen3.5 2B`,
+        [`minicpm5-2b`]: `MiniCPM5 2B`,
+        [`internvl3.5-2b`]: `InternVL3.5 2B`,
+        [`gemma4-e2b-limited`]: `Gemma 4 E2B`,
+        [`gemma4-e2b-web`]: `Gemma 4 E2B web`,
+        [`gemma4-e2b-qat`]: `Gemma 4 E2B QAT`,
         [`qwen3-vl-2b`]: `Qwen3-VL 2B`,
         [`qwen3-vl-2b-instruct`]: `Qwen3-VL 2B Instruct`,
         [`qwen3-vl-2b-instruct-q3`]: `Qwen3-VL 2B Instruct Q3`,
-        [`gemma4-e2b-limited`]: `Gemma 4 E2B`,
     },
+    MODEL_IDS = [
+        `qwen3.5-4b`,
+        `qwen3.5-2b`,
+        `minicpm5-2b`,
+        `internvl3.5-2b`,
+        `gemma4-e2b-limited`,
+        `gemma4-e2b-web`,
+        `qwen3-vl-2b`,
+        `qwen3-vl-2b-instruct`,
+        `qwen3-vl-2b-instruct-q3`,
+        `gemma4-e2b-qat`,
+    ],
     card = document.getElementById(`demo-card`),
     thread = document.getElementById(`demo-thread`),
     empty = document.getElementById(`demo-empty`),
@@ -40,6 +61,8 @@ const
     modelEl = document.getElementById(`demo-model`),
     engineEl = document.getElementById(`demo-engine`),
     progress = document.getElementById(`demo-progress`),
+    select = document.getElementById(`demo-model-select`),
+    optionEls = new Map(),
     systemEl = document.getElementById(`demo-system`),
     form = document.getElementById(`demo-form`),
     prompt = document.getElementById(`demo-prompt`),
@@ -55,37 +78,117 @@ const
         `This browser cannot run the model.`,
         `A supported engine and WebAssembly are required.`,
     ].join(` `),
-    resumeRecord = () => {
+    loadStates = () => {
         try {
-            const
-                stored = localStorage.getItem(RESUME_KEY) || `null`,
-                value = JSON.parse(stored);
-            if (value?.version === VERSION && value.model) return value;
-            if (value) localStorage.removeItem(RESUME_KEY);
-            return null;
+            const value = JSON.parse(
+                localStorage.getItem(MODEL_KEY) || `null`,
+            );
+            if (value?.version !== VERSION || !value.states) return {};
+            const states = {};
+            for (const [id, state] of Object.entries(value.states)) {
+                if (!MODELS[id] || !state) continue;
+                states[id] = {
+                    ...state,
+                    status: state.status == `ready` ? `cached` : state.status,
+                };
+            }
+            return states;
+        } catch {
+            return {};
+        }
+    },
+    saveStates = () => {
+        try {
+            localStorage.setItem(MODEL_KEY, JSON.stringify({
+                version: VERSION,
+                states: modelStates,
+            }));
+        } catch { };
+    },
+    loadSelection = () => {
+        try {
+            const id = localStorage.getItem(SELECT_KEY);
+            return id && id != `auto` && MODELS[id] ? id : null;
         } catch {
             return null;
         }
     },
-    rememberDownload = (snapshot) => {
-        if (!snapshot.model) return;
-        const percent = Math.round(snapshot.percent);
-        if (percent === rememberedPercent) return;
-        rememberedPercent = percent;
+    saveSelection = () => {
         try {
-            localStorage.setItem(RESUME_KEY, JSON.stringify({
-                version: VERSION,
-                model: snapshot.model,
-                percent,
-                at: Date.now(),
-            }));
+            if (selectedModel) localStorage.setItem(SELECT_KEY, selectedModel);
+            else localStorage.removeItem(SELECT_KEY);
         } catch { };
     },
-    forgetDownload = () => {
-        rememberedPercent = -1;
-        try {
-            localStorage.removeItem(RESUME_KEY);
-        } catch { };
+    optionText = (id) => {
+        const
+            state = modelStates[id],
+            label = MODELS[id];
+        if (!state) return label;
+        const percent = Math.round(state.percent || 0);
+        if (state.status == `downloading`)
+            return percent > 0 && percent < 100
+                ? `${label} - ${percent}%`
+                : `${label} - downloading`;
+        if (state.status == `loading`) return `${label} - loading`;
+        if (state.status == `ready`) return `${label} - ready`;
+        if (state.status == `cached`) return `${label} - cached`;
+        if (state.status == `error`) return `${label} - error`;
+        return percent > 0 && percent < 100
+            ? `${label} - ${percent}%`
+            : label;
+    },
+    updateOption = (id) => {
+        const option = optionEls.get(id);
+        if (option) option.textContent = optionText(id);
+    },
+    setModelState = (id, patch) => {
+        if (!id || !MODELS[id]) return;
+        modelStates[id] = {
+            ...(modelStates[id] || {}),
+            ...patch,
+            at: Date.now(),
+        };
+        saveStates();
+        updateOption(id);
+    },
+    markCached = (id) => {
+        if (!id) return;
+        const state = modelStates[id];
+        if (state?.status == `ready`)
+            setModelState(id, { status: `cached`, percent: 100 });
+    },
+    resumeTarget = () => {
+        const incomplete = (id) => {
+            const state = modelStates[id];
+            return !!state
+                && state.status != `error`
+                && state.status != `ready`
+                && state.status != `cached`
+                && (state.percent > 0 || state.status == `downloading`);
+        };
+        if (selectedModel) return incomplete(selectedModel) ? selectedModel : null;
+        let target = null;
+        for (const id of Object.keys(modelStates)) {
+            if (!incomplete(id)) continue;
+            const at = modelStates[id].at || 0;
+            if (!target || at > (target.at || 0)) target = { id, at };
+        }
+        return target?.id || null;
+    },
+    buildOptions = () => {
+        select.replaceChildren();
+        const auto = document.createElement(`option`);
+        auto.value = `auto`;
+        auto.textContent = MODELS.auto;
+        select.append(auto);
+        for (const id of MODEL_IDS) {
+            const option = document.createElement(`option`);
+            option.value = id;
+            option.textContent = optionText(id);
+            select.append(option);
+            optionEls.set(id, option);
+        }
+        select.value = selectedModel || `auto`;
     },
     escapeHtml = (value) => value
         .replace(/&/g, `&amp;`)
@@ -232,6 +335,7 @@ const
         const
             label = modelLabel(snapshot.model),
             backend = backendLabel(snapshot.backend);
+        liveModel = snapshot.model;
         badge.innerText = `${label} / ${backend}`;
         modelEl.innerText = label;
         engineEl.innerText = backend;
@@ -239,6 +343,7 @@ const
     setBusy = (value) => {
         busy = value;
         send.disabled = value;
+        select.disabled = value;
         stop.hidden = !value;
         card.setAttribute(`aria-busy`, String(value));
     },
@@ -256,7 +361,7 @@ const
     },
     setDownloadStatus = ({ snapshot, verb }) => {
         const
-            model = modelLabel(snapshot.model),
+            model = modelLabel(snapshot.model || selectedModel),
             percent = Math.round(snapshot.percent),
             downloading = setProgress(snapshot);
         setStatus({
@@ -321,26 +426,36 @@ const
     },
     onStatus = (snapshot) => {
         if (finished || !chatModule) return;
-        const { LlmStatus } = chatModule;
+        const
+            { LlmStatus, LlmPhase } = chatModule,
+            model = snapshot.model || selectedModel,
+            downloading = snapshot.phase === LlmPhase.download;
         if (snapshot.status === LlmStatus.unsupported) {
-            forgetDownload();
+            setModelState(model, { status: `error`, percent: 0 });
             fail(unsupportedMessage);
             return;
         }
         if (snapshot.status === LlmStatus.error) {
+            setModelState(model, {
+                status: `error`,
+                percent: Math.round(snapshot.percent),
+            });
             fail(snapshot.error || `The model failed to load or answer.`);
             return;
         }
         if (snapshot.requesting) sawRequesting = true;
         setModel(snapshot);
         if (snapshot.status === LlmStatus.downloading || snapshot.loading) {
-            rememberDownload(snapshot);
+            setModelState(model, {
+                status: downloading ? `downloading` : `loading`,
+                percent: Math.round(snapshot.percent),
+            });
             setDownloadStatus({ snapshot, verb: `Downloading` });
             return;
         }
         progress.hidden = true;
         if (snapshot.status === LlmStatus.ready) {
-            forgetDownload();
+            setModelState(model, { status: `ready`, percent: 100 });
             if (snapshot.requesting) {
                 setStatus({ text: `Generating on ${backendLabel(snapshot.backend)}` });
             } else if (sawRequesting) {
@@ -351,6 +466,7 @@ const
             return;
         }
         if (snapshot.status === LlmStatus.idle && !snapshot.requesting) {
+            markCached(model);
             setStatus({ text: `Idle. No model loaded.` });
         }
     },
@@ -363,9 +479,12 @@ const
     },
     resumeStatus = (snapshot) => {
         if (!resuming || !chatModule) return;
-        const { LlmStatus } = chatModule;
+        const
+            { LlmStatus, LlmPhase } = chatModule,
+            model = snapshot.model || selectedModel,
+            downloading = snapshot.phase === LlmPhase.download;
         if (snapshot.status === LlmStatus.unsupported) {
-            forgetDownload();
+            setModelState(model, { status: `error`, percent: 0 });
             endResume();
             progress.hidden = true;
             badge.innerText = `no engine`;
@@ -373,6 +492,10 @@ const
             return;
         }
         if (snapshot.status === LlmStatus.error) {
+            setModelState(model, {
+                status: `error`,
+                percent: Math.round(snapshot.percent),
+            });
             endResume();
             progress.hidden = true;
             badge.innerText = `error`;
@@ -384,32 +507,39 @@ const
         }
         setModel(snapshot);
         if (snapshot.status === LlmStatus.downloading || snapshot.loading) {
+            setModelState(model, {
+                status: downloading ? `downloading` : `loading`,
+                percent: Math.round(snapshot.percent),
+            });
             setDownloadStatus({ snapshot, verb: `Resuming` });
             return;
         }
         if (snapshot.status === LlmStatus.ready) {
-            forgetDownload();
+            setModelState(model, { status: `ready`, percent: 100 });
             endResume();
             progress.hidden = true;
             setStatus({
                 text: [
                     `Download finished.`,
-                    `${modelLabel(snapshot.model)} ready`,
+                    `${modelLabel(model)} ready`,
                     `on ${backendLabel(snapshot.backend)}.`,
                 ].join(` `),
             });
         }
     },
     resumeDownload = async () => {
-        const saved = resumeRecord();
-        if (!saved) return;
+        const id = resumeTarget();
+        if (!id) return;
+        selectedModel = id;
+        saveSelection();
+        select.value = id;
         const call = new AbortController();
         resumeCall = call;
         resuming = true;
         setBusy(true);
         progress.hidden = false;
         progress.removeAttribute(`value`);
-        setStatus({ text: `Resuming ${modelLabel(saved.model)} download...` });
+        setStatus({ text: `Resuming ${modelLabel(id)} download...` });
         try {
             chatModule = await loadBundle();
         } catch {
@@ -426,17 +556,14 @@ const
             return;
         }
         if (!resuming) return;
-        // resume the saved model
-        resumedModel = saved.model;
         const loaded = await chatModule.preloadModel({
-            model: saved.model,
+            model: id,
             signal: call.signal,
             limits: { maxReplyTokens: 1024, gpuShare: 1 },
             logging,
             onStatus: resumeStatus,
         });
         if (!loaded && resuming) {
-            forgetDownload();
             endResume();
             progress.hidden = true;
             badge.innerText = `error`;
@@ -491,7 +618,7 @@ const
         try {
             const call = chatModule.createChat({
                 messages,
-                model: resumedModel || undefined,
+                model: selectedModel || undefined,
                 limits: { maxReplyTokens: 1024, gpuShare: 1 },
                 logging,
                 onResponse: (value) => {
@@ -518,13 +645,11 @@ const
     },
     stopReply = () => {
         if (resuming) {
-            forgetDownload();
             endResume();
             progress.hidden = true;
             setStatus({ text: `Download stopped. Send a message to continue.` });
             return;
         }
-        forgetDownload();
         runId += 1;
         const call = cancel;
         cancel = null;
@@ -533,7 +658,6 @@ const
     },
     resetDemo = () => {
         endResume();
-        forgetDownload();
         runId += 1;
         const call = cancel;
         cancel = null;
@@ -545,7 +669,8 @@ const
         userBubble = null;
         lastPrompt = ``;
         history.length = 0;
-        resumedModel = null;
+        markCached(liveModel);
+        liveModel = null;
         thread.replaceChildren(empty);
         empty.hidden = false;
         setBusy(false);
@@ -553,10 +678,33 @@ const
         progress.value = 0;
         speedEl.innerText = `-`;
         badge.innerText = `nothing loaded`;
-        modelEl.innerText = `auto`;
+        modelEl.innerText = selectedModel ? modelLabel(selectedModel) : `auto`;
         engineEl.innerText = `auto`;
         setStatus({ text: `Idle. No model loaded.` });
         call?.();
+    },
+    chooseModel = () => {
+        const value = select.value;
+        selectedModel = value == `auto` ? null : value;
+        saveSelection();
+        if (resuming) {
+            endResume();
+            progress.hidden = true;
+        };
+        modelEl.innerText = selectedModel ? modelLabel(selectedModel) : `auto`;
+        engineEl.innerText = `auto`;
+        if (!selectedModel) {
+            setStatus({ text: `Auto selected. The device picks the model.` });
+            return;
+        };
+        const
+            state = modelStates[selectedModel],
+            cached = state?.status == `ready` || state?.status == `cached`;
+        setStatus({
+            text: cached
+                ? `${modelLabel(selectedModel)} is cached. Send a message to load it.`
+                : `${modelLabel(selectedModel)} selected. Send a message to download it.`,
+        });
     },
     menuLinks = [...document.querySelectorAll(`.float-button`)],
     menu = document.querySelector(`.floating-menu`),
@@ -607,6 +755,12 @@ You answer briefly in markdown.`;
 form.onsubmit = submit;
 stop.onclick = stopReply;
 reset.onclick = resetDemo;
+
+modelStates = loadStates();
+selectedModel = loadSelection();
+buildOptions();
+modelEl.innerText = selectedModel ? modelLabel(selectedModel) : `auto`;
+select.onchange = chooseModel;
 
 void resumeDownload();
 

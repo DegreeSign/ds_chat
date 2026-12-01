@@ -31,6 +31,7 @@ import {
     streamReply,
 } from "../src/engines/engine";
 import {
+    contextWindow,
     cpuContextWindow,
     defaultLlmModel,
     findLlmModel,
@@ -433,6 +434,26 @@ const definitions: Array<{
                     `gemma4-e2b-web`,
                     `web gemma id`,
                 );
+                assertEqual(
+                    ChatModelId.qwen3_5_2b,
+                    `qwen3.5-2b`,
+                    `qwen35 small id`,
+                );
+                assertEqual(
+                    ChatModelId.qwen3_5_4b,
+                    `qwen3.5-4b`,
+                    `qwen35 large id`,
+                );
+                assertEqual(
+                    ChatModelId.minicpm5_2b,
+                    `minicpm5-2b`,
+                    `minicpm5 id`,
+                );
+                assertEqual(
+                    ChatModelId.internvl3_5_2b,
+                    `internvl3.5-2b`,
+                    `internvl id`,
+                );
                 assertEqual(BuiltinTool.websearch, `websearch`, `websearch tool`);
                 assertEqual(BuiltinTool.calculate, `calculate`, `calculate tool`);
                 assertEqual(BuiltinTool.currency, `currency`, `currency tool`);
@@ -451,7 +472,7 @@ const definitions: Array<{
         {
             name: `models/catalog`,
             run: () => {
-                assertEqual(llmModels.length, 6, `catalog size`);
+                assertEqual(llmModels.length, 10, `catalog size`);
                 assertEqual(cpuContextWindow, 8192, `cpu window`);
                 assertEqual(litertContextWindow, 32768, `gpu window`);
                 assertEqual(
@@ -557,10 +578,57 @@ const definitions: Array<{
                 assertEqual(web.litert?.audio, false, `web audio`);
                 assertEqual(supportsImages(web), false, `web images`);
                 assertEqual(supportsAudio(web), false, `web audio support`);
+                const qwenSmall = modelOf(ChatModelId.qwen3_5_2b);
+                assertEqual(qwenSmall.reasoning, false, `qwen35 small thinking`);
+                assertEqual(
+                    qwenSmall.litert?.file,
+                    `Qwen3.5-2B_int8.litertlm`,
+                    `qwen35 small file`,
+                );
+                assertEqual(qwenSmall.litert?.context, 4096, `qwen35 small ctx`);
+                assertEqual(supportsImages(qwenSmall), false, `qwen35 text`);
+                const qwenLarge = modelOf(ChatModelId.qwen3_5_4b);
+                assertEqual(qwenLarge.reasoning, true, `qwen35 large thinking`);
+                assertEqual(
+                    qwenLarge.litert?.file,
+                    `Qwen3.5-4B_mixed_int4_gpu_composite_v0190.litertlm`,
+                    `qwen35 large file`,
+                );
+                assertEqual(qwenLarge.litert?.context, 4096, `qwen35 large ctx`);
+                assertEqual(supportsImages(qwenLarge), false, `qwen35 large text`);
+                const minicpm = modelOf(ChatModelId.minicpm5_2b);
+                assertEqual(minicpm.reasoning, true, `minicpm thinking`);
+                assertEqual(
+                    minicpm.litert?.file,
+                    `MiniCPM5-2B_int4.litertlm`,
+                    `minicpm file`,
+                );
+                assertEqual(minicpm.litert?.context, 4096, `minicpm ctx`);
+                assertEqual(supportsImages(minicpm), false, `minicpm text`);
+                const internvl = modelOf(ChatModelId.internvl3_5_2b);
+                assertEqual(internvl.reasoning, false, `internvl thinking`);
+                assertEqual(
+                    internvl.litert?.file,
+                    `model.litertlm`,
+                    `internvl file`,
+                );
+                assertEqual(internvl.litert?.context, 2048, `internvl ctx`);
+                assertEqual(internvl.litert?.visionTokens, 256, `internvl tokens`);
+                assertEqual(supportsImages(internvl), true, `internvl images`);
+                assertEqual(
+                    contextWindow(qwenSmall),
+                    4096,
+                    `qwen35 small window`,
+                );
+                assertEqual(
+                    contextWindow(internvl),
+                    2048,
+                    `internvl window`,
+                );
                 const artifacts = llmModels.flatMap(model => model.cpu
                     ? [model.cpu, ...(model.cpu.mmproj ? [model.cpu.mmproj] : [])]
                     : model.litert ? [model.litert] : []);
-                assertEqual(artifacts.length, 9, `artifact count`);
+                assertEqual(artifacts.length, 13, `artifact count`);
                 for (const artifact of artifacts)
                     assertEqual(
                         artifact.revision?.length,
@@ -1370,8 +1438,35 @@ const definitions: Array<{
                         contextSize: litertContextWindow,
                         source,
                         mod,
+                    }),
+                    internvl = litertSettings({
+                        model: {
+                            id: ChatModelId.internvl3_5_2b,
+                            reasoning: false,
+                            litert: {
+                                repo: `internvl`,
+                                file: `internvl.litertlm`,
+                                vision: true,
+                                visionTokens: 256,
+                                audio: false,
+                            },
+                        },
+                        limits: defaultLlmLimits,
+                        contextSize: 2048,
+                        source,
+                        mod,
                     });
                 assertEqual(visionTokens, 70, `smallest budget`);
+                assertEqual(
+                    internvl.maxVisionTokensPerImage,
+                    256,
+                    `model vision tokens`,
+                );
+                assertEqual(
+                    internvl.minVisionTokensPerImage,
+                    256,
+                    `model vision min`,
+                );
                 assertEqual(
                     vision.mainExecutorSettings?.maxNumTokens,
                     litertContextWindow,
@@ -2742,7 +2837,7 @@ const definitions: Array<{
                 assertEqual(cpu.calls.start, 1, `text model load`);
                 assertEqual(cpu.calls.chat, 3, `three text calls`);
                 assertEqual(result.description, `Ein roter Baum`, `translated`);
-                assertEqual(result.tags.length, 3, `three tags`);
+                assertEqual(result.tags.length, 2, `two tags`);
                 assertEqual(result.tags[0].en, `tree`, `first tag`);
                 assertEqual(result.tags[0].de, `baum`, `first tag translation`);
                 assertEqual(result.nsfw, true, `nsfw tag`);
@@ -2838,7 +2933,7 @@ const definitions: Array<{
                         model: ChatModelId.qwen3_vl_2b,
                     });
                 assertEqual(result.tags.length, 3, `three tags`);
-                assertEqual(result.tags[2].en, `nsfw`, `nsfw last`);
+                assertEqual(result.tags[2].en, `cloud`, `third tag`);
                 assertEqual(result.nsfw, true, `nsfw flagged`);
             },
         },

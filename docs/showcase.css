@@ -959,6 +959,42 @@ progress:indeterminate::-webkit-progress-bar {
     }
 }
 
+.demo-note {
+    margin: 16px 0 0;
+}
+
+.demo-model {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.demo-model label {
+    color: #6b6253;
+    flex: none;
+    font: 600 10.5px/1 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.demo-model select {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+    flex: 1;
+    font: 13px var(--sans);
+    min-height: 40px;
+    min-width: 0;
+    padding: 8px 12px;
+}
+
+.demo-model select:focus-visible {
+    border-color: var(--teal);
+    outline: 2px solid rgba(15, 118, 110, 0.25);
+}
+
 .demo-form {
     display: flex;
     gap: 10px;

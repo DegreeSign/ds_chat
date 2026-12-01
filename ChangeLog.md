@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0
+
+- Add `ChatModelId.qwen3_5_2b`, text GPU model.
+- Add `ChatModelId.qwen3_5_4b`, text GPU model.
+- Add `ChatModelId.minicpm5_2b`, text GPU model.
+- Add `ChatModelId.internvl3_5_2b`, vision GPU model.
+- Add `ChatModel.litert.context`, model context cap.
+- Add `ChatModel.litert.visionTokens`, image token budget.
+
 ## 1.9.0
 
 - Add `ChatPreloadInput.signal`, stop an unclaimed preload.

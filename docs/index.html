@@ -299,6 +299,11 @@
                         <li><span>03</span> Ask another.</li>
                     </ol>
 
+                    <p class="fine demo-note reveal">
+                        Pick a model in the dropdown. Each entry remembers its
+                        own download progress between visits.
+                    </p>
+
                     <div class="demo-system reveal">
                         <label for="demo-system">
                             System message
@@ -400,6 +405,13 @@
                                 aria-label="Model download progress"
                                 hidden
                             ></progress>
+                            <div class="demo-model">
+                                <label for="demo-model-select">Model</label>
+                                <select
+                                    id="demo-model-select"
+                                    aria-label="Model to run"
+                                ></select>
+                            </div>
                             <form class="demo-form" id="demo-form">
                                 <label class="sr-only" for="demo-prompt">
                                     Your question
@@ -749,8 +761,8 @@
                         <p class="lead">
                             With no override, the package picks the GPU build
                             when WebGPU exists and the CPU build when it does
-                            not. Both are 2B models: small enough for a device,
-                            good enough for captions, tags and short answers.
+                            not. Qwen3.5 2B and 4B, MiniCPM5 2B and InternVL3.5
+                            2B are also selectable in the demo above.
                         </p>
                     </div>
                     <div class="model-grid">

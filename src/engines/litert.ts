@@ -500,7 +500,9 @@ const
         source,
         mod,
     }: LitertSettingsParams): LitertSettings => {
-        const litert = model.litert;
+        const
+            litert = model.litert,
+            imageBudget = litert?.visionTokens ?? visionTokens;
         return {
             model: source,
             mainExecutorSettings: {
@@ -514,8 +516,8 @@ const
             ...(litert?.vision
                 ? {
                     visionBackend: mod.Backend.GPU,
-                    maxVisionTokensPerImage: visionTokens,
-                    minVisionTokensPerImage: visionTokens,
+                    maxVisionTokensPerImage: imageBudget,
+                    minVisionTokensPerImage: imageBudget,
                 }
                 : {}),
             // audio encoder requires CPU backend
