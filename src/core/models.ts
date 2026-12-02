@@ -43,22 +43,6 @@ const
             },
         },
         {
-            // smaller instruct build
-            id: ChatModelId.qwen3_vl_2b_instruct_q3,
-            reasoning: false,
-            cpu: {
-                repo: `unsloth/Qwen3-VL-2B-Instruct-GGUF`,
-                file: `Qwen3-VL-2B-Instruct-Q3_K_M.gguf`,
-                revision: `8dcb98e52a1d1d02dce9249e5ab15bae8121c666`,
-                context: 8192,
-                mmproj: {
-                    repo: `Qwen/Qwen3-VL-2B-Instruct-GGUF`,
-                    file: `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
-                    revision: `52d6c8ffea26cc873ac5ad116f8631268d7eb503`,
-                },
-            },
-        },
-        {
             // text-only CPU QAT build
             id: ChatModelId.gemma4_e2b_qat,
             reasoning: true,
@@ -151,7 +135,9 @@ const
             ? ChatModelId.gemma4_e2b_web
             : id == ChatModelId.qwen3_5_4b
                 ? ChatModelId.qwen3_5_2b
-                : id;
+                : id == ChatModelId.qwen3_vl_2b_instruct_q3
+                    ? ChatModelId.qwen3_vl_2b_instruct
+                    : id;
         return resolved
             ? llmModels.find(model => model.id == resolved)
             : undefined;

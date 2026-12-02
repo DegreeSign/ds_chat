@@ -422,7 +422,7 @@ const definitions: Array<{
                 assertEqual(
                     ChatModelId.qwen3_vl_2b_instruct_q3,
                     `qwen3-vl-2b-instruct-q3`,
-                    `qwen instruct q3 id`,
+                    `deprecated instruct q3 id`,
                 );
                 assertEqual(
                     ChatModelId.gemma4_e2b_limited,
@@ -472,7 +472,7 @@ const definitions: Array<{
         {
             name: `models/catalog`,
             run: () => {
-                assertEqual(llmModels.length, 7, `catalog size`);
+                assertEqual(llmModels.length, 6, `catalog size`);
                 for (const model of llmModels)
                     assertEqual(
                         typeof (model.cpu?.context ?? model.litert?.context),
@@ -534,29 +534,6 @@ const definitions: Array<{
                     `instruct projector`,
                 );
                 assertEqual(supportsImages(instruct), true, `instruct images`);
-                const instructQ3 = modelOf(ChatModelId.qwen3_vl_2b_instruct_q3);
-                assertEqual(instructQ3.reasoning, false, `q3 no thinking`);
-                assertEqual(
-                    instructQ3.cpu?.repo,
-                    `unsloth/Qwen3-VL-2B-Instruct-GGUF`,
-                    `q3 repo`,
-                );
-                assertEqual(
-                    instructQ3.cpu?.file,
-                    `Qwen3-VL-2B-Instruct-Q3_K_M.gguf`,
-                    `q3 file`,
-                );
-                assertEqual(
-                    instructQ3.cpu?.mmproj?.repo,
-                    `Qwen/Qwen3-VL-2B-Instruct-GGUF`,
-                    `q3 projector repo`,
-                );
-                assertEqual(
-                    instructQ3.cpu?.mmproj?.file,
-                    `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
-                    `q3 projector`,
-                );
-                assertEqual(supportsImages(instructQ3), true, `q3 images`);
                 const web = modelOf(ChatModelId.gemma4_e2b_web);
                 assertEqual(web.reasoning, true, `web reasoning`);
                 assertEqual(
@@ -605,7 +582,7 @@ const definitions: Array<{
                 const artifacts = llmModels.flatMap(model => model.cpu
                     ? [model.cpu, ...(model.cpu.mmproj ? [model.cpu.mmproj] : [])]
                     : model.litert ? [model.litert] : []);
-                assertEqual(artifacts.length, 10, `artifact count`);
+                assertEqual(artifacts.length, 8, `artifact count`);
                 for (const artifact of artifacts)
                     assertEqual(
                         artifact.revision?.length,
@@ -695,6 +672,13 @@ const definitions: Array<{
                     (await resolveLlmModel(ChatModelId.qwen3_5_4b))?.id,
                     ChatModelId.qwen3_5_2b,
                     `deprecated qwen aliases 2b`,
+                );
+                assertEqual(
+                    (await resolveLlmModel(
+                        ChatModelId.qwen3_vl_2b_instruct_q3,
+                    ))?.id,
+                    ChatModelId.qwen3_vl_2b_instruct,
+                    `deprecated q3 aliases instruct`,
                 );
                 assertEqual(
                     await resolveLlmModel(`missing` as ChatModelId),
@@ -2109,7 +2093,7 @@ const definitions: Array<{
                     runtime = createRuntime({
                         engines: { cpu: cpu.engine, litert: gpu.engine },
                     }),
-                    cpuModel = modelOf(ChatModelId.qwen3_vl_2b_instruct_q3),
+                    cpuModel = modelOf(ChatModelId.qwen3_vl_2b_instruct),
                     gpuModel = modelOf(ChatModelId.gemma4_e2b_web),
                     cpuLoad = runtime.load({
                         model: cpuModel,
@@ -2153,7 +2137,7 @@ const definitions: Array<{
                         mobile: () => false,
                     }),
                     first = modelOf(ChatModelId.qwen3_vl_2b),
-                    second = modelOf(ChatModelId.qwen3_vl_2b_instruct_q3),
+                    second = modelOf(ChatModelId.qwen3_vl_2b_instruct),
                     firstLoad = runtime.load({
                         model: first,
                         limits: resolveLlmLimits(),
@@ -3955,14 +3939,10 @@ const definitions: Array<{
                 const
                     instruct = visionLimits(
                         modelOf(ChatModelId.qwen3_vl_2b_instruct)),
-                    instructQ3 = visionLimits(
-                        modelOf(ChatModelId.qwen3_vl_2b_instruct_q3)),
                     thinking = visionLimits(modelOf(ChatModelId.qwen3_vl_2b)),
                     text = visionLimits(modelOf(ChatModelId.gemma4_e2b_web));
                 assertEqual(instruct.image_min_tokens, 16, `instruct min`);
                 assertEqual(instruct.image_max_tokens, 128, `instruct max`);
-                assertEqual(instructQ3.image_min_tokens, 16, `q3 min`);
-                assertEqual(instructQ3.image_max_tokens, 128, `q3 max`);
                 assertEqual(Object.keys(thinking).length, 0, `thinking unset`);
                 assertEqual(Object.keys(text).length, 0, `text unset`);
             },

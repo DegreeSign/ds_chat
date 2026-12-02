@@ -351,7 +351,6 @@ passes `logging: true`.
 | ------------- | ---- | --------- | ------ | ----- | --- | ------ |
 | `qwen3_vl_2b` | Qwen3-VL 2B | Yes | Yes | No | Yes | No |
 | `qwen3_vl_2b_instruct` | Qwen3-VL 2B Instruct | No | Yes | No | Yes | No |
-| `qwen3_vl_2b_instruct_q3` | Qwen3-VL 2B Instruct Q3 | No | Yes | No | Yes | No |
 | `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No |
 | `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes |
 | `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes |
@@ -367,8 +366,7 @@ model, about 1.5 GB in total, and a 4096 token context on a phone or 8192 on a
 desktop. Its projector shares the text thread budget, so image turns wait.
 
 `qwen3_vl_2b_instruct` is the Unsloth Q4_K_M build that `describeImage` loads,
-with the same Q8_0 projector and no reasoning pass; the Q3_K_M variant is about
-160 MB smaller.
+with the same Q8_0 projector and no reasoning pass.
 
 `gemma4_e2b_qat` is the Unsloth QAT build in `UD-Q4_K_XL` GGUF form, text-only
 and 2.6 GB. It is the CPU companion to the Gemma 4 WebGPU builds; a host that

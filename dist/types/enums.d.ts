@@ -63,6 +63,7 @@ declare enum StoreFault {
 declare enum ChatModelId {
     qwen3_vl_2b = "qwen3-vl-2b",
     qwen3_vl_2b_instruct = "qwen3-vl-2b-instruct",
+    /** @deprecated to be removed after June 2027 */
     qwen3_vl_2b_instruct_q3 = "qwen3-vl-2b-instruct-q3",
     gemma4_e2b_qat = "gemma4-e2b-qat",
     /** @deprecated to be removed after June 2027 */

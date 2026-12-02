@@ -42,7 +42,6 @@ const
     /** Ids with instruct vision window */
     instructIds = [
         ChatModelId.qwen3_vl_2b_instruct,
-        ChatModelId.qwen3_vl_2b_instruct_q3,
     ],
     /** Image limits of one model */
     visionLimits = (model: ChatModel) =>

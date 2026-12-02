@@ -521,7 +521,7 @@ const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
 f(`entry`, `entry`, `index.ts`, `src/index.ts`, 56);
-f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 112);
+f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 115);
 f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1069);
 f(`chat`, `entry`, `chat.ts`, `src/chat/chat.ts`, 305);
 f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 595);
@@ -530,9 +530,9 @@ f(`estimate`, `entry`, `estimate.ts`, `src/describe/estimate.ts`, 55);
 f(`deprecated`, `entry`, `deprecated.ts`, `src/describe/deprecated.ts`, 155);
 f(`log`, `runtime`, `log.ts`, `src/core/log.ts`, 7);
 f(`llm`, `runtime`, `service.ts`, `src/chat/service.ts`, 362);
-f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 215);
+f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 201);
 f(`engine`, `engines`, `engine.ts`, `src/engines/engine.ts`, 645);
-f(`wllama`, `engines`, `wllama.ts`, `src/engines/wllama.ts`, 501);
+f(`wllama`, `engines`, `wllama.ts`, `src/engines/wllama.ts`, 607);
 f(`threads`, `engines`, `threads.ts`, `src/engines/threads.ts`, 7);
 f(`litert`, `engines`, `litert.ts`, `src/engines/litert.ts`, 684);
 f(`store`, `engines`, `store.ts`, `src/engines/store.ts`, 713);
@@ -550,8 +550,8 @@ f(`assetsNode`, `assets`, `node.js`, `src/assets/node.js`, 13);
 f(`assetsNodeEsm`, `assets`, `nodeEsm.js`, `src/assets/nodeEsm.js`, 16);
 f(`assetsNodePaths`, `assets`, `nodePaths.js`, `src/assets/nodePaths.js`, 17);
 f(`external`, `assets`, `model weights`, `huggingface.co`, 0, true);
-f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5678);
-f(`live`, `test`, `live.cjs`, `test/live.cjs`, 558);
+f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5658);
+f(`live`, `test`, `live.cjs`, `test/live.cjs`, 556);
 f(`vfixtures`, `test`, `fixtures.js`, `test/fixtures.js`, 74);
 f(`vnode`, `test`, `node.cjs`, `test/node.cjs`, 224);
 f(`drive`, `test`, `drive.cjs`, `test/drive.cjs`, 228);
@@ -752,7 +752,7 @@ n(`enums`, `enums`, 2, `enums`, `11 exported enums`,
     + ` EstimateOperation (analyze, describe, translate, tags,`
     + ` translateTags), DescriptionEnhancedStage (translate, tags,`
     + ` translateTags), ChatPreloadField (model, limits, logging, onStatus),`
-    + ` ChatModelId (qwen, qwen instruct, instruct q3, gemma web),`
+    + ` ChatModelId (qwen, qwen instruct, instruct q3 alias, gemma web),`
     + ` BuiltinTool and WebSearchProvider`);
 n(`types`, `tools`, 34, `tool records`,
     `ChatTool · ChatToolSchema · ChatToolValue · ChatToolCall`
@@ -919,9 +919,9 @@ n(`llm`, `runtime`, 360, `runtime`, `createRuntime()`,
     `The process-wide loaded models`);
 
 // model catalog
-n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[7]`,
-    `qwen3_vl_2b on the CPU, the qwen3_vl_2b_instruct describer and its`
-    + ` Q3_K_M twin with their Q8_0 mmproj, the text-only gemma4_e2b_qat`
+n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[6]`,
+    `qwen3_vl_2b on the CPU, the qwen3_vl_2b_instruct describer with its`
+    + ` Q8_0 mmproj, the text-only gemma4_e2b_qat`
     + ` on the CPU, gemma4_e2b_web on WebGPU, and qwen3_5_2b and`
     + ` minicpm5_2b, every artifact pinned to a commit`);
 n(`models`, `defaultModel`, 10, `defaultModel`,
@@ -929,42 +929,42 @@ n(`models`, `defaultModel`, 10, `defaultModel`,
     `The device default probed once per session, shared by every caller`);
 n(`models`, `gpuProbeTimeout`, 14, `gpuProbeTimeout`, `1500`,
     `Milliseconds a WebGPU adapter probe may hang before the CPU wins`);
-n(`models`, `snapshots`, 113, `size`,
+n(`models`, `snapshots`, 97, `size`,
     `cpuContextWindow`,
     `8k context on the CPU engine, the desktop default`);
-n(`models`, `mobileWindow`, 115, `size`,
+n(`models`, `mobileWindow`, 99, `size`,
     `mobileCpuContextWindow`,
     `4k context on a phone, the smaller cache keeps the tab alive`);
-n(`models`, `litertWindow`, 117, `size`,
+n(`models`, `litertWindow`, 101, `size`,
     `litertContextWindow`,
     `32k context on the desktop GPU engine, the wasm heap holds the model`);
-n(`models`, `mobileLitertWindow`, 119, `size`,
+n(`models`, `mobileLitertWindow`, 103, `size`,
     `mobileLitertContextWindow`,
     `16k context on a phone, half the desktop GPU cache`);
-n(`models`, `mobileDevice`, 121, `mobileDevice`,
+n(`models`, `mobileDevice`, 105, `mobileDevice`,
     `(nav?) => boolean`,
     `Client hints first, then the user agent, a touch Mac counts as iPad`);
-n(`models`, `contextWindow`, 133, `contextWindow`,
+n(`models`, `contextWindow`, 117, `contextWindow`,
     `(model) => number`,
     `The CPU or LiteRT window of one entry, capped by its artifact`
     + ` context and smaller on a phone`);
-n(`models`, `findLlmModel`, 148, `findLlmModel`,
+n(`models`, `findLlmModel`, 132, `findLlmModel`,
     `(id?) => ChatModel | undefined`,
     `Catalog lookup with deprecated aliases`);
-n(`models`, `gpuAdapter`, 164, `gpuAdapter`,
+n(`models`, `gpuAdapter`, 150, `gpuAdapter`,
     `() => Promise<boolean>`,
     `True when a hardware WebGPU adapter arrives in time, false in Node`);
-n(`models`, `defaultLlmModel`, 184, `defaultLlmModel`,
+n(`models`, `defaultLlmModel`, 170, `defaultLlmModel`,
     `() => Promise<ChatModelId | undefined>`,
     `The Gemma build when an adapter exists, else the CPU model, memoized`);
-n(`models`, `resolveLlmModel`, 192, `resolveLlmModel`,
+n(`models`, `resolveLlmModel`, 178, `resolveLlmModel`,
     `(id?) => Promise<ChatModel | undefined>`,
     `The requested model, or the device default`);
-n(`models`, `supportsImages`, 195, `supportsImages`,
+n(`models`, `supportsImages`, 181, `supportsImages`,
     `(model) => boolean`,
     `The CPU projector or the LiteRT file of that catalog entry decides`
     + ` vision`);
-n(`models`, `supportsAudio`, 198, `supportsAudio`,
+n(`models`, `supportsAudio`, 184, `supportsAudio`,
     `(model) => boolean`,
     `The projector audio flag or the LiteRT file of that catalog entry`
     + ` decides audio`);
@@ -1051,70 +1051,70 @@ n(`engine`, `runEngineChat`, 653, `runEngineChat`,
     `(model, params, start, stopped) => Promise<string?>`,
     `Build the prompt and media parts, fit it to the context window, log`
     + ` when enabled, pass both speed callbacks and stream one reply`);
-n(`wllama`, `visionLimits`, 46, `visionLimits`,
+n(`wllama`, `visionLimits`, 47, `visionLimits`,
     `(model) => object`,
-    `Only the instruct builds set a 16 to 128 image token window`);
-n(`wllama`, `wllamaEngine`, 473, `wllamaEngine`, `LlmEngine`,
+    `Only the instruct build sets a 16 to 128 image token window`);
+n(`wllama`, `wllamaEngine`, 579, `wllamaEngine`, `LlmEngine`,
     `backend cpu, startLLM, cached, purge`);
-n(`wllama`, `resolveAssets`, 54, `resolveAssets`, `(overrides?) => WllamaAssets`,
+n(`wllama`, `resolveAssets`, 55, `resolveAssets`, `(overrides?) => WllamaAssets`,
     `Merge per-start overrides over the auto-resolved asset URLs`);
-n(`wllama`, `cpuLogger`, 63, `cpuLogger`, `(base) => WllamaLogger`,
+n(`wllama`, `cpuLogger`, 64, `cpuLogger`, `(base) => WllamaLogger`,
     `Follows the per-call logging flag and hides the GPU probe`);
-n(`wllama`, `getWllama`, 80, `getWllama`, `() => Promise<Wllama>`,
+n(`wllama`, `getWllama`, 81, `getWllama`, `() => Promise<Wllama>`,
     `Lazy singleton, default assets resolved and cached on first use`);
-n(`wllama`, `entryOf`, 107, `entryOf`, `(entry, file) => boolean`,
+n(`wllama`, `entryOf`, 108, `entryOf`, `(entry, file) => boolean`,
     `Cache entry matches by file name or original URL`);
-n(`wllama`, `cpuFiles`, 111, `cpuFiles`, `(model) => { name, url }[]`,
+n(`wllama`, `cpuFiles`, 112, `cpuFiles`, `(model) => { name, url }[]`,
     `The model file plus its vision projector, the projector from its own`
     + ` repo when set`);
-n(`wllama`, `filesStored`, 125, `filesStored`, `(model) => Promise<boolean>`,
+n(`wllama`, `filesStored`, 133, `filesStored`, `(model) => Promise<boolean>`,
     `Every CPU file including the projector is complete in the store`);
-n(`wllama`, `filesCached`, 135, `filesCached`,
+n(`wllama`, `filesCached`, 143, `filesCached`,
     `(instance, model) => Promise<boolean>`,
     `The cache manager holds a valid model with its projector`);
-n(`wllama`, `cachedBlobs`, 146, `cachedBlobs`,
+n(`wllama`, `cachedBlobs`, 157, `cachedBlobs`,
     `(instance, model) => Promise<Blob[]?>`,
     `Open the valid cache manager entry, undefined when absent`);
-n(`wllama`, `fetchRange`, 159, `fetchRange`,
+n(`wllama`, `fetchRange`, 170, `fetchRange`,
     `(url, start, end, signal) => Promise<ArrayBuffer>`,
     `Read one byte range, a non 206 response fails the load`);
-n(`wllama`, `remoteSize`, 177, `remoteSize`,
+n(`wllama`, `remoteSize`, 218, `remoteSize`,
     `(url, signal) => Promise<number>`,
     `Remote file size from a HEAD content length`);
-n(`wllama`, `tailBlob`, 188, `tailBlob`,
+n(`wllama`, `tailBlob`, 242, `tailBlob`,
     `({ url, stored, storedSize, total, signal }) => Blob`,
     `Blob-compatible file that reads the stored prefix from disk and the`
     + ` missing tail over range requests`);
-n(`wllama`, `streamBlobs`, 233, `streamBlobs`,
+n(`wllama`, `streamBlobs`, 294, `streamBlobs`,
     `(model, signal) => Promise<Blob[]>`,
     `Every CPU file as a tail blob, no copy written`);
-n(`wllama`, `storedBlobs`, 256, `storedBlobs`,
+n(`wllama`, `storedBlobs`, 324, `storedBlobs`,
     `({ model, signal, onProgress }) => Promise<Blob[]?>`,
     `Read every CPU file from the store, resuming the parts already stored`);
-n(`wllama`, `toWllamaMessages`, 283, `toWllamaMessages`,
+n(`wllama`, `toWllamaMessages`, 351, `toWllamaMessages`,
     `(messages) => Promise<WllamaMessage[]>`,
     `Map text, image and audio parts to wllama content segments`);
-n(`wllama`, `dropWllama`, 101, `dropWllama`, `() => Promise<void>`,
+n(`wllama`, `dropWllama`, 102, `dropWllama`, `() => Promise<void>`,
     `Drop the worker, a crashed or exited one cannot be reused`);
 n(`wllama`, `runtime`, 39, `runtime`,
     `store · gpuProbeLog · loggingOn`,
     `The resumable store, the GPU probe log filter and the log switch`);
 n(`threads`, `heuristicThreads`, 2, `heuristicThreads`, `(cores) => number`,
     `Logical cores minus a fifth, at least one core free, minimum 1`);
-n(`wllama`, `startLLM`, 345, `startLLM`, `(params) => Promise<LlmRuntime>`,
+n(`wllama`, `startLLM`, 418, `startLLM`, `(params) => Promise<LlmRuntime>`,
     `Pick 4k or 8k context, load the model and projector from the complete`
     + ` store, a valid legacy cache or the store download, stream the stored`
     + ` tail over range requests when no copy fits, take the heuristic thread`
     + ` count lowered by the caller budget, warm the graphs at load, shift a`
     + ` full context, set no image limits except the instruct describer's 16`
     + ` to 128 window, abortable`);
-n(`wllama`, `cached`, 476, `cached`, `(model) => Promise<boolean>`,
+n(`wllama`, `cached`, 582, `cached`, `(model) => Promise<boolean>`,
     `Every file including the projector is stored or in the cache manager`);
-n(`wllama`, `chat`, 310, `chatOn`, `(instance, model, params)`,
+n(`wllama`, `chat`, 378, `chatOn`, `(instance, model, params)`,
     `Reject unsupported images or audio, map parts, pass abortSignal, stream`);
-n(`wllama`, `unload`, 467, `runtime.unload`, `() => Promise<void>`,
+n(`wllama`, `unload`, 573, `runtime.unload`, `() => Promise<void>`,
     `Exit the worker through dropWllama, a crashed one is not reused`);
-n(`wllama`, `purge`, 483, `purge`, `() => Promise<void>`,
+n(`wllama`, `purge`, 589, `purge`, `() => Promise<void>`,
     `Delete the CPU store and clear the wllama cache manager`);
 
 // LiteRT relations
@@ -1391,7 +1391,7 @@ n(`vfixtures`, `createFakeEngine`, 4, `createFakeEngine`, `(options?) => fake`,
 n(`harness`, `definitions`, 322, `definitions`, `115 deferred cases`,
     `exports, limits, prompt, media, stream, runtime, preload, describe, chat,`
     + ` speed, threads, square`);
-n(`harness`, `main`, 5665, `main`, `() => Promise<void>`,
+n(`harness`, `main`, 5645, `main`, `() => Promise<void>`,
     `Runs definitions, logs TESTS_RESULT, never appends a second #results`);
 n(`vnode`, `main`, 40, `main`, `() => Promise<void>`,
     `Requires both node entries, proves createChat, preloadModel,`
@@ -1402,7 +1402,7 @@ n(`drive`, `serve`, 78, `serve`, `() => Promise<Server>`,
     `Static file server for the built harness on port 17544`);
 n(`drive`, `run`, 119, `main`, `() => Promise<void>`,
     `Spawn chromium headless, attach over WebSocket, collect the report`);
-n(`live`, `main`, 446, `main`, `() => Promise<void>`,
+n(`live`, `main`, 444, `main`, `() => Promise<void>`,
     `Serve the built browser bundle and build/models, then drive one real`
     + ` chat for text, image and audio over CDP`);
 n(`bench`, `main`, 425, `main`, `() => Promise<void>`,

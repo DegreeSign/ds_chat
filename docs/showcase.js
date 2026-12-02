@@ -19,7 +19,7 @@ let
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.2.0`,
+    VERSION = `2.3.0`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
     MODEL_KEY = `ds_chat_demo_models`,
@@ -35,7 +35,6 @@ const
         [`gemma4-e2b-qat`]: `Gemma 4 E2B QAT`,
         [`qwen3-vl-2b`]: `Qwen3-VL 2B`,
         [`qwen3-vl-2b-instruct`]: `Qwen3-VL 2B Instruct`,
-        [`qwen3-vl-2b-instruct-q3`]: `Qwen3-VL 2B Instruct Q3`,
     },
     MODEL_IDS = [
         `qwen3.5-2b`,
@@ -43,7 +42,6 @@ const
         `gemma4-e2b-web`,
         `qwen3-vl-2b`,
         `qwen3-vl-2b-instruct`,
-        `qwen3-vl-2b-instruct-q3`,
         `gemma4-e2b-qat`,
     ],
     card = document.getElementById(`demo-card`),

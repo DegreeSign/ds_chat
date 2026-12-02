@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0
+
+- Remove `qwen3_vl_2b_instruct_q3`
+
 ## 2.2.0
 
 - Remove `gemma4_e2b_limited`, `qwen3_5_4b`, `internvl3_5_2b`.

@@ -197,9 +197,7 @@ const run = async () => {
         ? ChatModelId.qwen3_vl_2b
         : model == "qwen3_vl_2b_instruct"
             ? ChatModelId.qwen3_vl_2b_instruct
-            : model == "qwen3_vl_2b_instruct_q3"
-                ? ChatModelId.qwen3_vl_2b_instruct_q3
-                : ChatModelId.gemma4_e2b_web;
+            : ChatModelId.gemma4_e2b_web;
     const state = {};
     write("model=" + model);
     const loaded = await preloadModel({

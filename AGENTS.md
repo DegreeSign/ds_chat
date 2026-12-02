@@ -56,8 +56,7 @@ Load `npm` skill of `@degreesign/skills` on start (probably already installed)
 - Model weights are never stored in the repository. The engines own their
   caches.
 - `describeImages` describes with `qwen3-vl-2b-instruct`, its Q4_K_M build.
-  `qwen3-vl-2b-instruct-q3` stays in the catalog as the smaller Q3_K_M file
-  for hosts that need it. Never suggest or swap in a larger model.
+  Never suggest or swap in a larger model.
 - Never leave `dist/` in the worktree and never add it to a change. The owner
   generates and adds the build output after validating the source. If a test
   needs the bundles, build, run the check, then delete `dist/`.
