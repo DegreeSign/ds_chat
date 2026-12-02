@@ -15,11 +15,13 @@ let
     modelStates = {},
     selectedModel = null,
     liveModel = null,
-    activeLink = null;
+    activeLink = null,
+    pickerOpen = false,
+    pickerIndex = 0;
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.3.0`,
+    VERSION = `2.4.0`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
     MODEL_KEY = `ds_chat_demo_models`,
@@ -44,6 +46,15 @@ const
         `qwen3-vl-2b-instruct`,
         `gemma4-e2b-qat`,
     ],
+    optionIds = [`auto`, ...MODEL_IDS],
+    SPEED_LABELS = {
+        [`qwen3.5-2b`]: `steady`,
+        [`minicpm5-2b`]: `fast`,
+        [`gemma4-e2b-web`]: `fast`,
+        [`gemma4-e2b-qat`]: `slow`,
+        [`qwen3-vl-2b`]: `slow`,
+        [`qwen3-vl-2b-instruct`]: `steady`,
+    },
     card = document.getElementById(`demo-card`),
     thread = document.getElementById(`demo-thread`),
     empty = document.getElementById(`demo-empty`),
@@ -53,7 +64,10 @@ const
     modelEl = document.getElementById(`demo-model`),
     engineEl = document.getElementById(`demo-engine`),
     progress = document.getElementById(`demo-progress`),
-    select = document.getElementById(`demo-model-select`),
+    picker = document.getElementById(`demo-model-picker`),
+    pickerTrigger = document.getElementById(`demo-model-trigger`),
+    pickerValueEl = document.getElementById(`demo-model-value`),
+    pickerMenu = document.getElementById(`demo-model-menu`),
     optionEls = new Map(),
     systemEl = document.getElementById(`demo-system`),
     form = document.getElementById(`demo-form`),
@@ -111,27 +125,54 @@ const
             else localStorage.removeItem(SELECT_KEY);
         } catch { };
     },
-    optionText = (id) => {
-        const
-            state = modelStates[id],
-            label = MODELS[id];
-        if (!state) return label;
+    makePill = (text, kind) => {
+        const pill = document.createElement(`span`);
+        pill.className = `model-pill ${kind}`;
+        pill.textContent = text;
+        return pill;
+    },
+    optionStatus = (id) => {
+        const state = modelStates[id];
+        if (!state) return null;
         const percent = Math.round(state.percent || 0);
         if (state.status == `downloading`)
             return percent > 0 && percent < 100
-                ? `${label} - ${percent}%`
-                : `${label} - downloading`;
-        if (state.status == `loading`) return `${label} - loading`;
-        if (state.status == `ready`) return `${label} - ready`;
-        if (state.status == `cached`) return `${label} - cached`;
-        if (state.status == `error`) return `${label} - error`;
+                ? { text: `${percent}%`, kind: `status-download` }
+                : { text: `downloading`, kind: `status-download` };
+        if (state.status == `loading`)
+            return { text: `loading`, kind: `status-download` };
+        if (state.status == `ready`)
+            return { text: `ready`, kind: `status-ready` };
+        if (state.status == `cached`)
+            return { text: `cached`, kind: `status-ready` };
+        if (state.status == `error`)
+            return { text: `error`, kind: `status-error` };
         return percent > 0 && percent < 100
-            ? `${label} - ${percent}%`
-            : label;
+            ? { text: `${percent}%`, kind: `status-download` }
+            : null;
+    },
+    fillModelValue = (id, target) => {
+        target.replaceChildren();
+        const name = document.createElement(`span`);
+        name.className = `model-option-name`;
+        name.textContent = MODELS[id];
+        target.append(name);
+        if (id == `auto`) return;
+        const speed = SPEED_LABELS[id];
+        if (speed) target.append(makePill(speed, `speed-${speed}`));
+        const status = optionStatus(id);
+        if (status) target.append(makePill(status.text, status.kind));
+    },
+    setPickerValue = (id) => {
+        const value = MODELS[id] ? id : `auto`;
+        fillModelValue(value, pickerValueEl);
+        for (const [optionId, option] of optionEls)
+            option.setAttribute(`aria-selected`, String(optionId == value));
     },
     updateOption = (id) => {
         const option = optionEls.get(id);
-        if (option) option.textContent = optionText(id);
+        if (option) fillModelValue(id, option);
+        if ((selectedModel || `auto`) == id) fillModelValue(id, pickerValueEl);
     },
     setModelState = (id, patch) => {
         if (!id || !MODELS[id]) return;
@@ -168,19 +209,101 @@ const
         return target?.id || null;
     },
     buildOptions = () => {
-        select.replaceChildren();
-        const auto = document.createElement(`option`);
-        auto.value = `auto`;
-        auto.textContent = MODELS.auto;
-        select.append(auto);
-        for (const id of MODEL_IDS) {
-            const option = document.createElement(`option`);
-            option.value = id;
-            option.textContent = optionText(id);
-            select.append(option);
+        pickerMenu.replaceChildren();
+        optionEls.clear();
+        for (const [index, id] of optionIds.entries()) {
+            const option = document.createElement(`div`);
+            option.className = `model-option`;
+            option.id = `demo-model-option-${index}`;
+            option.dataset.id = id;
+            option.setAttribute(`role`, `option`);
+            option.tabIndex = -1;
+            fillModelValue(id, option);
+            pickerMenu.append(option);
             optionEls.set(id, option);
         }
-        select.value = selectedModel || `auto`;
+        setPickerValue(selectedModel || `auto`);
+    },
+    setActiveOption = (index) => {
+        pickerIndex = (index + optionIds.length) % optionIds.length;
+        for (const [id, option] of optionEls)
+            option.classList.toggle(
+                `is-active`,
+                id == optionIds[pickerIndex],
+            );
+        pickerTrigger.setAttribute(
+            `aria-activedescendant`,
+            `demo-model-option-${pickerIndex}`,
+        );
+        optionEls.get(optionIds[pickerIndex])?.scrollIntoView({
+            block: `nearest`,
+        });
+    },
+    openPicker = () => {
+        if (pickerTrigger.disabled || pickerOpen) return;
+        pickerOpen = true;
+        picker.classList.add(`is-open`);
+        pickerTrigger.setAttribute(`aria-expanded`, `true`);
+        pickerMenu.hidden = false;
+        setActiveOption(optionIds.indexOf(selectedModel || `auto`));
+    },
+    closePicker = () => {
+        if (!pickerOpen) return;
+        pickerOpen = false;
+        picker.classList.remove(`is-open`);
+        pickerTrigger.setAttribute(`aria-expanded`, `false`);
+        pickerTrigger.removeAttribute(`aria-activedescendant`);
+        pickerMenu.hidden = true;
+        for (const option of optionEls.values())
+            option.classList.remove(`is-active`);
+    },
+    chooseOption = (id) => {
+        chooseModel(id);
+        closePicker();
+        pickerTrigger.focus();
+    },
+    togglePicker = () => {
+        if (pickerOpen) {
+            closePicker();
+            pickerTrigger.focus();
+        } else openPicker();
+    },
+    pickerKeydown = (event) => {
+        if (event.key == `ArrowDown`) {
+            event.preventDefault();
+            if (pickerOpen) setActiveOption(pickerIndex + 1);
+            else openPicker();
+        } else if (event.key == `ArrowUp`) {
+            event.preventDefault();
+            if (pickerOpen) setActiveOption(pickerIndex - 1);
+            else {
+                openPicker();
+                setActiveOption(optionIds.length - 1);
+            }
+        } else if (event.key == `Home` && pickerOpen) {
+            event.preventDefault();
+            setActiveOption(0);
+        } else if (event.key == `End` && pickerOpen) {
+            event.preventDefault();
+            setActiveOption(optionIds.length - 1);
+        } else if (event.key == `Enter` || event.key == ` `) {
+            event.preventDefault();
+            if (pickerOpen) chooseOption(optionIds[pickerIndex]);
+            else openPicker();
+        } else if (event.key == `Escape` && pickerOpen) {
+            event.preventDefault();
+            closePicker();
+            pickerTrigger.focus();
+        } else if (event.key == `Tab`) {
+            closePicker();
+        }
+    },
+    pickerClick = (event) => {
+        const option = event.target.closest(`.model-option`);
+        if (option) chooseOption(option.dataset.id);
+    },
+    pickerOutside = (event) => {
+        if (!picker.contains(event.target)) closePicker();
     },
     escapeHtml = (value) => value
         .replace(/&/g, `&amp;`)
@@ -335,7 +458,8 @@ const
     setBusy = (value) => {
         busy = value;
         send.disabled = value;
-        select.disabled = value;
+        pickerTrigger.disabled = value;
+        if (value) closePicker();
         stop.hidden = !value;
         card.setAttribute(`aria-busy`, String(value));
     },
@@ -524,7 +648,7 @@ const
         if (!id) return;
         selectedModel = id;
         saveSelection();
-        select.value = id;
+        setPickerValue(id);
         const call = new AbortController();
         resumeCall = call;
         resuming = true;
@@ -675,9 +799,9 @@ const
         setStatus({ text: `Idle. No model loaded.` });
         call?.();
     },
-    chooseModel = () => {
-        const value = select.value;
-        selectedModel = value == `auto` ? null : value;
+    chooseModel = (id) => {
+        selectedModel = id == `auto` ? null : id;
+        setPickerValue(id);
         saveSelection();
         if (resuming) {
             endResume();
@@ -752,7 +876,10 @@ modelStates = loadStates();
 selectedModel = loadSelection();
 buildOptions();
 modelEl.innerText = selectedModel ? modelLabel(selectedModel) : `auto`;
-select.onchange = chooseModel;
+pickerTrigger.onclick = togglePicker;
+pickerTrigger.onkeydown = pickerKeydown;
+pickerMenu.onclick = pickerClick;
+document.addEventListener(`pointerdown`, pickerOutside);
 
 void resumeDownload();
 

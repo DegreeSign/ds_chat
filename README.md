@@ -347,14 +347,14 @@ passes `logging: true`.
 
 ## Models
 
-| `ChatModelId` | Name | Reasoning | Images | Audio | CPU | WebGPU |
-| ------------- | ---- | --------- | ------ | ----- | --- | ------ |
-| `qwen3_vl_2b` | Qwen3-VL 2B | Yes | Yes | No | Yes | No |
-| `qwen3_vl_2b_instruct` | Qwen3-VL 2B Instruct | No | Yes | No | Yes | No |
-| `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No |
-| `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes |
-| `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes |
-| `minicpm5_2b` | MiniCPM5 2B | Yes | No | No | No | Yes |
+| `ChatModelId` | Name | Reasoning | Images | Audio | CPU | WebGPU | Speed |
+| ------------- | ---- | --------- | ------ | ----- | --- | ------ | ----- |
+| `qwen3_vl_2b` | Qwen3-VL 2B | Yes | Yes | No | Yes | No | Slow |
+| `qwen3_vl_2b_instruct` | Qwen3-VL 2B Instruct | No | Yes | No | Yes | No | Steady |
+| `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No | Slow |
+| `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes | Fast |
+| `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes | Steady |
+| `minicpm5_2b` | MiniCPM5 2B | Yes | No | No | No | Yes | Fast |
 
 Every artifact is pinned to a repository revision, so a download always yields
 the exact file that was validated. A projector may live in another repository
@@ -581,8 +581,9 @@ bundled, so a host imports no engine and wires no peer dependency.
 ### Which model should I pick?
 
 Qwen3-VL 2B supports reasoning and images on the CPU, and runs on any browser
-with WebAssembly. Gemma 4 E2B supports reasoning on WebGPU with faster text, but
-a larger download and a slower first compile.
+with WebAssembly, though it is slow. Gemma 4 E2B supports reasoning on WebGPU
+and is fast, with a larger download and a slower first compile. Its CPU QAT
+companion is slow. MiniCPM5 2B is also fast, and Qwen3.5 2B is steady.
 
 ## Licensing
 

@@ -131,13 +131,18 @@ const
     /** Find catalog entry by id */
     findLlmModel = (id?: string): ChatModel | undefined => {
         // deprecated ids map current
-        const resolved = id == ChatModelId.gemma4_e2b_limited
-            ? ChatModelId.gemma4_e2b_web
-            : id == ChatModelId.qwen3_5_4b
-                ? ChatModelId.qwen3_5_2b
-                : id == ChatModelId.qwen3_vl_2b_instruct_q3
-                    ? ChatModelId.qwen3_vl_2b_instruct
-                    : id;
+        const resolved =
+            id == ChatModelId.gemma4_e2b_limited
+                || id == ChatModelId.internvl3_5_2b
+                ? ChatModelId.gemma4_e2b_web
+
+                : id == ChatModelId.qwen3_5_4b
+                    ? ChatModelId.qwen3_5_2b
+
+                    : id == ChatModelId.qwen3_vl_2b_instruct_q3
+                        ? ChatModelId.qwen3_vl_2b_instruct
+
+                        : id;
         return resolved
             ? llmModels.find(model => model.id == resolved)
             : undefined;

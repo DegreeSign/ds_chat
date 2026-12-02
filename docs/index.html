@@ -406,11 +406,54 @@
                                 hidden
                             ></progress>
                             <div class="demo-model">
-                                <label for="demo-model-select">Model</label>
-                                <select
-                                    id="demo-model-select"
-                                    aria-label="Model to run"
-                                ></select>
+                                <span
+                                    class="demo-model-label"
+                                    id="demo-model-label"
+                                >
+                                    Model
+                                </span>
+                                <div
+                                    class="model-picker"
+                                    id="demo-model-picker"
+                                >
+                                    <button
+                                        class="model-picker-trigger"
+                                        id="demo-model-trigger"
+                                        type="button"
+                                        role="combobox"
+                                        aria-haspopup="listbox"
+                                        aria-controls="demo-model-menu"
+                                        aria-expanded="false"
+                                        aria-labelledby="demo-model-label
+                                            demo-model-value"
+                                    >
+                                        <span
+                                            class="model-picker-value"
+                                            id="demo-model-value"
+                                        ></span>
+                                        <svg
+                                            class="model-picker-chevron"
+                                            viewBox="0 0 12 8"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.6"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                d="M1 1.5 6 6.5 11 1.5"
+                                            />
+                                        </svg>
+                                    </button>
+                                    <div
+                                        class="model-picker-menu"
+                                        id="demo-model-menu"
+                                        role="listbox"
+                                        aria-labelledby="demo-model-label"
+                                        hidden
+                                    ></div>
+                                </div>
                             </div>
                             <form class="demo-form" id="demo-form">
                                 <label class="sr-only" for="demo-prompt">
@@ -762,7 +805,8 @@
                             With no override, the package picks the GPU build
                             when WebGPU exists and the CPU build when it does
                             not. Qwen3.5 2B and MiniCPM5 2B are also
-                            selectable in the demo above.
+                            selectable in the demo above, where each entry
+                            shows its speed.
                         </p>
                     </div>
                     <div class="model-grid">
@@ -783,6 +827,7 @@
                                             <th scope="col">Build</th>
                                             <th scope="col">Reasoning</th>
                                             <th scope="col">Images</th>
+                                            <th scope="col">Speed</th>
                                             <th scope="col">Weights</th>
                                         </tr>
                                     </thead>
@@ -791,12 +836,14 @@
                                             <td><code>qwen3_vl_2b</code></td>
                                             <td class="yes">Yes</td>
                                             <td class="yes">Yes</td>
+                                            <td>Slow</td>
                                             <td>about 1.5 GB</td>
                                         </tr>
                                         <tr>
                                             <td><code>qwen3_vl_2b_instruct</code></td>
                                             <td class="no">No</td>
                                             <td class="yes">Yes</td>
+                                            <td>Steady</td>
                                             <td>Q4_K_M</td>
                                         </tr>
                                     </tbody>
@@ -824,6 +871,7 @@
                                             <th scope="col">Build</th>
                                             <th scope="col">Reasoning</th>
                                             <th scope="col">Images</th>
+                                            <th scope="col">Speed</th>
                                             <th scope="col">Weights</th>
                                         </tr>
                                     </thead>
@@ -832,6 +880,7 @@
                                             <td><code>gemma4_e2b_web</code></td>
                                             <td class="yes">Yes</td>
                                             <td class="no">No</td>
+                                            <td>Fast</td>
                                             <td>2.0 GB</td>
                                         </tr>
                                     </tbody>
@@ -840,7 +889,7 @@
                             <p class="fine">
                                 16K token context on a phone, 32K on a
                                 desktop. The build ships without vision or audio
-                                encoders.
+                                encoders. The CPU QAT companion is slow.
                             </p>
                         </article>
                     </div>
@@ -851,7 +900,9 @@
                             tags, summaries, short answers and private drafts.
                             They are not the model you ask to write a novel. The
                             first reply on a phone can take a minute. After
-                            that, it is local.
+                            that, it is local. Gemma 4 E2B web and MiniCPM5 2B
+                            feel interactive, Qwen3.5 2B gives a sentence every
+                            few seconds, and the CPU builds make you wait.
                         </p>
                     </div>
                     <details class="specs reveal">
