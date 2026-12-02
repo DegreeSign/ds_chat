@@ -1100,6 +1100,16 @@ progress:indeterminate::-webkit-progress-bar {
     color: #14713f;
 }
 
+.model-pill.engine-gpu {
+    background: rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+}
+
+.model-pill.engine-cpu {
+    background: rgba(100, 107, 119, 0.14);
+    color: #5b6270;
+}
+
 .model-pill.status-download {
     background: rgba(202, 138, 4, 0.16);
     color: #92610a;

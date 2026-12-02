@@ -21,7 +21,7 @@ let
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.4.0`,
+    VERSION = `2.4.1`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
     MODEL_KEY = `ds_chat_demo_models`,
@@ -54,6 +54,14 @@ const
         [`gemma4-e2b-qat`]: `slow`,
         [`qwen3-vl-2b`]: `slow`,
         [`qwen3-vl-2b-instruct`]: `steady`,
+    },
+    ENGINE_LABELS = {
+        [`qwen3.5-2b`]: `GPU`,
+        [`minicpm5-2b`]: `GPU`,
+        [`gemma4-e2b-web`]: `GPU`,
+        [`gemma4-e2b-qat`]: `CPU`,
+        [`qwen3-vl-2b`]: `CPU`,
+        [`qwen3-vl-2b-instruct`]: `CPU`,
     },
     card = document.getElementById(`demo-card`),
     thread = document.getElementById(`demo-thread`),
@@ -158,6 +166,9 @@ const
         name.textContent = MODELS[id];
         target.append(name);
         if (id == `auto`) return;
+        const engine = ENGINE_LABELS[id];
+        if (engine)
+            target.append(makePill(engine, `engine-${engine.toLowerCase()}`));
         const speed = SPEED_LABELS[id];
         if (speed) target.append(makePill(speed, `speed-${speed}`));
         const status = optionStatus(id);
