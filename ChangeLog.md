@@ -1,11 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+- Remove `gemma4_e2b_limited`, `qwen3_5_4b`, `internvl3_5_2b`.
+- Add `ChatModel.cpu.context`, CPU context cap.
+
 ## 2.1.0
 
-- Add `ChatModelId.qwen3_5_2b`, text GPU model.
-- Add `ChatModelId.qwen3_5_4b`, text GPU model.
-- Add `ChatModelId.minicpm5_2b`, text GPU model.
-- Add `ChatModelId.internvl3_5_2b`, vision GPU model.
+- Add `qwen3_5_2b`, `qwen3_5_4b`, `minicpm5_2b`, `internvl3_5_2b`.
 - Add `ChatModel.litert.context`, model context cap.
 - Add `ChatModel.litert.visionTokens`, image token budget.
 

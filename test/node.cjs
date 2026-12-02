@@ -68,7 +68,7 @@ const main = async () => {
     const gpuStatuses = [];
     const gpuReplies = [];
     createChat({
-        model: ChatModelId.gemma4_e2b_limited,
+        model: ChatModelId.gemma4_e2b_web,
         messages: [user(`hello`)],
         onResponse: text => gpuReplies.push(text),
         onStatus: snapshot => gpuStatuses.push(snapshot),
@@ -131,7 +131,7 @@ const main = async () => {
 
     const gpuPreloadStatuses = [];
     const gpuPreloaded = await preloadModel({
-        model: ChatModelId.gemma4_e2b_limited,
+        model: ChatModelId.gemma4_e2b_web,
         onStatus: snapshot => gpuPreloadStatuses.push(snapshot),
     });
     assertEqual(gpuPreloaded, false, `no gpu preload without webgpu`);
@@ -188,9 +188,14 @@ const main = async () => {
     assertEqual(esm.LlmBackend.gpu, LlmBackend.gpu, `esm gpu backend`);
     assertEqual(esm.ChatModelId.qwen3_vl_2b, ChatModelId.qwen3_vl_2b, `esm model id`);
     assertEqual(
+        esm.ChatModelId.gemma4_e2b_web,
+        ChatModelId.gemma4_e2b_web,
+        `esm gemma id`,
+    );
+    assertEqual(
         esm.ChatModelId.gemma4_e2b_limited,
         ChatModelId.gemma4_e2b_limited,
-        `esm gemma id`,
+        `esm deprecated gemma id`,
     );
 
     assertEqual(typeof builtinTools, `function`, `builtin tools`);

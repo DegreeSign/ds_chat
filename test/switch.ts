@@ -156,12 +156,12 @@ const run = async () => {
 
     // 1. Gemma on WebGPU
     const
-        gemma = await load(ChatModelId.gemma4_e2b_limited),
-        gemmaReply = gemma.loaded ? await ask(ChatModelId.gemma4_e2b_limited) : undefined;
+        gemma = await load(ChatModelId.gemma4_e2b_web),
+        gemmaReply = gemma.loaded ? await ask(ChatModelId.gemma4_e2b_web) : undefined;
     snapshots.push(await memory(`gemma loaded`));
     record(`gemma loads`, gemma.loaded
         && gemma.status == LlmStatus.ready
-        && gemma.model == ChatModelId.gemma4_e2b_limited
+        && gemma.model == ChatModelId.gemma4_e2b_web
         && !!gemmaReply?.reply, { gemma, ask: gemmaReply });
 
     // 2. Qwen CPU replaces Gemma
@@ -174,16 +174,16 @@ const run = async () => {
         && qwen.model == ChatModelId.qwen3_vl_2b
         && qwen.backend == `cpu`
         && !!qwenReply?.reply
-        && events.includes(`unload gpu:${ChatModelId.gemma4_e2b_limited}`),
+        && events.includes(`unload gpu:${ChatModelId.gemma4_e2b_web}`),
     { qwen, ask: qwenReply });
 
     // 3. Gemma replaces Qwen
     const
-        back = await load(ChatModelId.gemma4_e2b_limited),
-        backReply = back.loaded ? await ask(ChatModelId.gemma4_e2b_limited) : undefined;
+        back = await load(ChatModelId.gemma4_e2b_web),
+        backReply = back.loaded ? await ask(ChatModelId.gemma4_e2b_web) : undefined;
     snapshots.push(await memory(`gemma reloaded`));
     record(`gemma replaces qwen`, back.loaded
-        && back.model == ChatModelId.gemma4_e2b_limited
+        && back.model == ChatModelId.gemma4_e2b_web
         && back.backend == `gpu`
         && !!backReply?.reply
         && events.includes(`unload cpu:${ChatModelId.qwen3_vl_2b}`),
@@ -192,7 +192,7 @@ const run = async () => {
     // 4. Same model is reused
     const
         before = events.length,
-        repeat = runtime.ready() ? await load(ChatModelId.gemma4_e2b_limited) : undefined;
+        repeat = runtime.ready() ? await load(ChatModelId.gemma4_e2b_web) : undefined;
     record(`same model reuses runtime`, !!repeat?.loaded
         && events.length == before
         && repeat.elapsed < 1000, { repeat, addedEvents: events.slice(before) });
@@ -231,12 +231,12 @@ const run = async () => {
     });
 
     record(`unload releases every backend`, same(events, [
-        `start gpu:${ChatModelId.gemma4_e2b_limited}`,
+        `start gpu:${ChatModelId.gemma4_e2b_web}`,
         `start cpu:${ChatModelId.qwen3_vl_2b}`,
-        `unload gpu:${ChatModelId.gemma4_e2b_limited}`,
-        `start gpu:${ChatModelId.gemma4_e2b_limited}`,
+        `unload gpu:${ChatModelId.gemma4_e2b_web}`,
+        `start gpu:${ChatModelId.gemma4_e2b_web}`,
         `unload cpu:${ChatModelId.qwen3_vl_2b}`,
-        `unload gpu:${ChatModelId.gemma4_e2b_limited}`,
+        `unload gpu:${ChatModelId.gemma4_e2b_web}`,
     ]), { events });
     record(`no cache purged`, !events.some(event => event.startsWith(`purge`)),
         { events });

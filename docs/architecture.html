@@ -521,8 +521,8 @@ const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
 f(`entry`, `entry`, `index.ts`, `src/index.ts`, 56);
-f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 111);
-f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1067);
+f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 112);
+f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1069);
 f(`chat`, `entry`, `chat.ts`, `src/chat/chat.ts`, 305);
 f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 595);
 f(`prompts`, `entry`, `prompts.ts`, `src/describe/prompts.ts`, 107);
@@ -530,7 +530,7 @@ f(`estimate`, `entry`, `estimate.ts`, `src/describe/estimate.ts`, 55);
 f(`deprecated`, `entry`, `deprecated.ts`, `src/describe/deprecated.ts`, 155);
 f(`log`, `runtime`, `log.ts`, `src/core/log.ts`, 7);
 f(`llm`, `runtime`, `service.ts`, `src/chat/service.ts`, 362);
-f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 242);
+f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 215);
 f(`engine`, `engines`, `engine.ts`, `src/engines/engine.ts`, 645);
 f(`wllama`, `engines`, `wllama.ts`, `src/engines/wllama.ts`, 501);
 f(`threads`, `engines`, `threads.ts`, `src/engines/threads.ts`, 7);
@@ -550,7 +550,7 @@ f(`assetsNode`, `assets`, `node.js`, `src/assets/node.js`, 13);
 f(`assetsNodeEsm`, `assets`, `nodeEsm.js`, `src/assets/nodeEsm.js`, 16);
 f(`assetsNodePaths`, `assets`, `nodePaths.js`, `src/assets/nodePaths.js`, 17);
 f(`external`, `assets`, `model weights`, `huggingface.co`, 0, true);
-f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5467);
+f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5678);
 f(`live`, `test`, `live.cjs`, `test/live.cjs`, 558);
 f(`vfixtures`, `test`, `fixtures.js`, `test/fixtures.js`, 74);
 f(`vnode`, `test`, `node.cjs`, `test/node.cjs`, 224);
@@ -752,8 +752,7 @@ n(`enums`, `enums`, 2, `enums`, `11 exported enums`,
     + ` EstimateOperation (analyze, describe, translate, tags,`
     + ` translateTags), DescriptionEnhancedStage (translate, tags,`
     + ` translateTags), ChatPreloadField (model, limits, logging, onStatus),`
-    + ` ChatModelId (qwen, qwen instruct, instruct q3,`
-    + ` gemma limited, gemma web),`
+    + ` ChatModelId (qwen, qwen instruct, instruct q3, gemma web),`
     + ` BuiltinTool and WebSearchProvider`);
 n(`types`, `tools`, 34, `tool records`,
     `ChatTool · ChatToolSchema · ChatToolValue · ChatToolCall`
@@ -773,28 +772,28 @@ n(`types`, `records`, 15, `records`,
     `One turn with optional images and audio, one catalog entry with a CPU or`
     + ` GPU artifact and its context or vision cap, budgets, a CPU thread cap`
     + ` and asset URLs`);
-n(`types`, `litert`, 502, `LitertAssets`, `script · wasm`,
+n(`types`, `litert`, 504, `LitertAssets`, `script · wasm`,
     `The LiteRT wasm glue and binary URLs emitted beside the bundle`);
-n(`types`, `gpu`, 510,
+n(`types`, `gpu`, 512,
     `GpuNavigator · GpuBuffer · GpuDevice · GpuWasm · GpuThrottleParams`,
     `gpu?.requestAdapter · mapAsync · createBuffer · destroy`,
     `The optional WebGPU entry point and the small surfaces the GPU throttle`
     + ` and the device release wrap, undefined in Node`);
-n(`types`, `mobile`, 562, `MobileNavigator`,
+n(`types`, `mobile`, 564, `MobileNavigator`,
     `userAgentData?.mobile · userAgent · maxTouchPoints`,
     `The narrow navigator view that tells a phone from a desktop`);
-n(`types`, `snapshots`, 269, `ChatStatusSnapshot`,
+n(`types`, `snapshots`, 271, `ChatStatusSnapshot`,
     `model · availability · status · backend · supportsImages`
     + ` · supportsAudio · ready · loading · requesting · phase · percent`
     + ` · error`,
     `Every lifecycle value the host renders, including the build that runs`);
-n(`types`, `input`, 292, `ChatInput · CancelChat`,
+n(`types`, `input`, 294, `ChatInput · CancelChat`,
     `(input: ChatInput) => CancelChat`,
     `The chat input and the cancel handle createChat returns`);
-n(`types`, `preload`, 316, `ChatPreloadInput`,
+n(`types`, `preload`, 318, `ChatPreloadInput`,
     `Pick<ChatInput, ChatPreloadField> & { signal?: AbortSignal }`,
     `The model preload subset a host may call before the first chat`);
-n(`types`, `describe`, 351,
+n(`types`, `describe`, 353,
     `EstimateEntry · EstimateReport · DescribeImageInput`
     + ` · DescriptionEnhancedInput · TranslateTagsInput`
     + ` · DescriptionEnhanced · ImageTag`,
@@ -804,69 +803,69 @@ n(`types`, `describe`, 351,
     + ` · translated · tags · nsfw`,
     `One estimate report, the three requests extending CallOptions and the`
     + ` translated description, tags and nsfw flag they produce`);
-n(`types`, `callOptions`, 337,
+n(`types`, `callOptions`, 339,
     `CallOptions`,
     `signal · limits · logging · onStatus · onEstimate`,
     `Options shared by every describe and tag request, extended by each input`);
-n(`types`, `storedTags`, 393,
+n(`types`, `storedTags`, 395,
     `TranslateTagsInput`,
     `tags · targetLanguage · targetCode · model · signal · limits · logging`
     + ` · onStatus · onEstimate · onSpeed · onText`,
     `Stored gallery tags to translate into the target code`);
-n(`types`, `deprecated`, 429,
+n(`types`, `deprecated`, 431,
     `ImageDescription · DescribeImagesInput · DescribeTranslatedInput`,
     `descriptionEN · description · durationMs · targetLanguage · images`
     + ` · descriptions · currentIndex · onSpeed · onText · additionalRules`,
     `Deprecated batch result and request shapes until November 2027`);
-n(`types`, `call`, 568, `ChatState · ActiveCall · Runtime`,
+n(`types`, `call`, 570, `ChatState · ActiveCall · Runtime`,
     `token · input · controller · cancelled · model · requesting · phase`
     + ` · percent · load · chat · unload · clear · error() · model()`,
     `One request state, one live call and the runtime it drives`);
-n(`types`, `load`, 597, `RuntimeLoadParams · RuntimeLoadWaiter`,
+n(`types`, `load`, 599, `RuntimeLoadParams · RuntimeLoadWaiter`,
     `model · limits · assets · logging · signal · onProgress`
     + ` · report · settle`,
     `One load request and one caller waiting on the load it joined`);
-n(`types`, `store`, 617, `StoredPart · StoredFilePart · StoredModel`
+n(`types`, `store`, 619, `StoredPart · StoredFilePart · StoredModel`
     + ` · StoredModelMeta · PartWriter · PartBackend · ResumePlan`
     + ` · StoreDownloadParams · ModelStore`,
     `size · total · etag · start · complete · file · signal`
     + ` · write · close · openPart · clean · stored · download · remove · purge`,
     `What the model file store keeps in its parts and metadata, where one`
     + ` response resumes, one download request and one engine store`);
-n(`types`, `params`, 749, `EngineChatParams · StartLlmParams`
+n(`types`, `params`, 751, `EngineChatParams · StartLlmParams`
     + ` · StreamReplyParams`,
     `messages · limits · reasoning · logging · onReason · onText · onSpeed`
     + ` · onPromptSpeed · promptTokens · signal · firstTimeoutMs`
     + ` · idleTimeoutMs · onStall`,
     `Per-call budgets, accumulated text, prompt and speed callbacks`);
-n(`types`, `timings`, 904, `EngineTimings · EngineChunk`,
+n(`types`, `timings`, 906, `EngineTimings · EngineChunk`,
     `prompt_per_second · prompt_n · choices`,
     `Prompt timings and deltas of one streamed chunk`);
-n(`types`, `progress`, 912, `EnginePromptProgress`,
+n(`types`, `progress`, 914, `EnginePromptProgress`,
     `total · processed · time_ms · n_prompt_tokens*`,
     `Prefill progress carried by one streamed chunk`);
-n(`types`, `runtimeContract`, 787, `LlmRuntime · LlmEngine`,
+n(`types`, `runtimeContract`, 789, `LlmRuntime · LlmEngine`,
     `startLLM({ model, limits, signal?, logging?, onProgress, assets? })`
     + ` · purge`,
     `The engine returns model, backend, contextSize, chat and unload, and can`
     + ` delete its whole cache`);
-n(`types`, `contentParts`, 812, `EngineContentPart`,
+n(`types`, `contentParts`, 814, `EngineContentPart`,
     `text | image | audio`,
     `One segment of a user turn before an engine maps it`);
-n(`types`, `messages`, 830, `EngineMessage`, `role + content`,
+n(`types`, `messages`, 832, `EngineMessage`, `role + content`,
     `One OpenAI-style turn, a user turn may carry media parts`);
-n(`types`, `litertRuntime`, 836, `LitertContentPart · LitertMessage`
+n(`types`, `litertRuntime`, 838, `LitertContentPart · LitertMessage`
     + ` · LitertEngine · LitertModule`,
     `text | image | audio · role + content + channels`,
     `The LiteRT content, turn, engine and module types, type only`);
-n(`types`, `litertParams`, 851, `LitertSettingsParams · LitertSession`
+n(`types`, `litertParams`, 853, `LitertSettingsParams · LitertSession`
     + ` · LitertChatParams · StreamLitertParams`,
     `model · limits · contextSize · source · mod · conversation? · sent`
     + ` · reasoning · maxTokens · engine · model · mod · params · messages`
     + ` · session`,
     `The engine settings, the reused conversation, one LiteRT chat call and`
     + ` one stream over it`);
-n(`types`, `imageSize`, 973, `ImageSize`, `width · height`,
+n(`types`, `imageSize`, 975, `ImageSize`, `width · height`,
     `Pixel size of one image sent to an engine`);
 
 // model runtime
@@ -920,53 +919,52 @@ n(`llm`, `runtime`, 360, `runtime`, `createRuntime()`,
     `The process-wide loaded models`);
 
 // model catalog
-n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[10]`,
+n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[7]`,
     `qwen3_vl_2b on the CPU, the qwen3_vl_2b_instruct describer and its`
     + ` Q3_K_M twin with their Q8_0 mmproj, the text-only gemma4_e2b_qat`
-    + ` on the CPU, gemma4_e2b_limited and gemma4_e2b_web on WebGPU, and`
-    + ` qwen3_5_2b, qwen3_5_4b, minicpm5_2b and internvl3_5_2b, every`
-    + ` artifact pinned to a commit`);
+    + ` on the CPU, gemma4_e2b_web on WebGPU, and qwen3_5_2b and`
+    + ` minicpm5_2b, every artifact pinned to a commit`);
 n(`models`, `defaultModel`, 10, `defaultModel`,
     `Promise<ChatModelId | undefined> | undefined`,
     `The device default probed once per session, shared by every caller`);
 n(`models`, `gpuProbeTimeout`, 14, `gpuProbeTimeout`, `1500`,
     `Milliseconds a WebGPU adapter probe may hang before the CPU wins`);
-n(`models`, `snapshots`, 149, `size`,
+n(`models`, `snapshots`, 113, `size`,
     `cpuContextWindow`,
     `8k context on the CPU engine, the desktop default`);
-n(`models`, `mobileWindow`, 151, `size`,
+n(`models`, `mobileWindow`, 115, `size`,
     `mobileCpuContextWindow`,
     `4k context on a phone, the smaller cache keeps the tab alive`);
-n(`models`, `litertWindow`, 153, `size`,
+n(`models`, `litertWindow`, 117, `size`,
     `litertContextWindow`,
     `32k context on the desktop GPU engine, the wasm heap holds the model`);
-n(`models`, `mobileLitertWindow`, 155, `size`,
+n(`models`, `mobileLitertWindow`, 119, `size`,
     `mobileLitertContextWindow`,
     `16k context on a phone, half the desktop GPU cache`);
-n(`models`, `mobileDevice`, 157, `mobileDevice`,
+n(`models`, `mobileDevice`, 121, `mobileDevice`,
     `(nav?) => boolean`,
     `Client hints first, then the user agent, a touch Mac counts as iPad`);
-n(`models`, `contextWindow`, 169, `contextWindow`,
+n(`models`, `contextWindow`, 133, `contextWindow`,
     `(model) => number`,
-    `The CPU or LiteRT window of one entry, capped by its optional`
+    `The CPU or LiteRT window of one entry, capped by its artifact`
     + ` context and smaller on a phone`);
-n(`models`, `findLlmModel`, 184, `findLlmModel`,
+n(`models`, `findLlmModel`, 148, `findLlmModel`,
     `(id?) => ChatModel | undefined`,
-    `Catalog lookup by stable id`);
-n(`models`, `gpuAdapter`, 191, `gpuAdapter`,
+    `Catalog lookup with deprecated aliases`);
+n(`models`, `gpuAdapter`, 164, `gpuAdapter`,
     `() => Promise<boolean>`,
     `True when a hardware WebGPU adapter arrives in time, false in Node`);
-n(`models`, `defaultLlmModel`, 211, `defaultLlmModel`,
+n(`models`, `defaultLlmModel`, 184, `defaultLlmModel`,
     `() => Promise<ChatModelId | undefined>`,
     `The Gemma build when an adapter exists, else the CPU model, memoized`);
-n(`models`, `resolveLlmModel`, 219, `resolveLlmModel`,
+n(`models`, `resolveLlmModel`, 192, `resolveLlmModel`,
     `(id?) => Promise<ChatModel | undefined>`,
     `The requested model, or the device default`);
-n(`models`, `supportsImages`, 222, `supportsImages`,
+n(`models`, `supportsImages`, 195, `supportsImages`,
     `(model) => boolean`,
     `The CPU projector or the LiteRT file of that catalog entry decides`
     + ` vision`);
-n(`models`, `supportsAudio`, 225, `supportsAudio`,
+n(`models`, `supportsAudio`, 198, `supportsAudio`,
     `(model) => boolean`,
     `The projector audio flag or the LiteRT file of that catalog entry`
     + ` decides audio`);
@@ -1390,10 +1388,10 @@ n(`harness`, `withGpu`, 296, `withGpu`,
     `Stub or remove the WebGPU adapter for one description test`);
 n(`vfixtures`, `createFakeEngine`, 4, `createFakeEngine`, `(options?) => fake`,
     `Controllable engine: cached, gates, failure flags, call log`);
-n(`harness`, `definitions`, 322, `definitions`, `111 deferred cases`,
+n(`harness`, `definitions`, 322, `definitions`, `115 deferred cases`,
     `exports, limits, prompt, media, stream, runtime, preload, describe, chat,`
     + ` speed, threads, square`);
-n(`harness`, `main`, 5444, `main`, `() => Promise<void>`,
+n(`harness`, `main`, 5665, `main`, `() => Promise<void>`,
     `Runs definitions, logs TESTS_RESULT, never appends a second #results`);
 n(`vnode`, `main`, 40, `main`, `() => Promise<void>`,
     `Requires both node entries, proves createChat, preloadModel,`

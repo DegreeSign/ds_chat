@@ -192,14 +192,14 @@ const run = async () => {
     const adapter = await navigator.gpu?.requestAdapter();
     write("adapter=" + (adapter ? adapter.info.vendor + " " + adapter.info.architecture : "none"));
 
-    const model = query.get("model") || "gemma4_e2b_limited";
+    const model = query.get("model") || "gemma4_e2b_web";
     const chosen = model == "qwen3_vl_2b"
         ? ChatModelId.qwen3_vl_2b
         : model == "qwen3_vl_2b_instruct"
             ? ChatModelId.qwen3_vl_2b_instruct
             : model == "qwen3_vl_2b_instruct_q3"
                 ? ChatModelId.qwen3_vl_2b_instruct_q3
-                : ChatModelId.gemma4_e2b_limited;
+                : ChatModelId.gemma4_e2b_web;
     const state = {};
     write("model=" + model);
     const loaded = await preloadModel({
@@ -286,8 +286,8 @@ const run = async () => {
     };
 
     await timed("image", async () => {
-        if (model == "gemma4_e2b_limited") {
-            // the limited build has no vision encoder, an image-only turn is rejected
+        if (model == "gemma4_e2b_web") {
+            // the web build has no vision encoder, an image-only turn is rejected
             const rejected = await ask({
                 model: chosen,
                 logging: true,
@@ -331,8 +331,8 @@ const run = async () => {
                 audio: [wavDataUrl(1, 440)],
             }],
         };
-        if (model == "qwen3_vl_2b" || model == "gemma4_e2b_limited") {
-            // the CPU and limited builds have no audio encoder
+        if (model == "qwen3_vl_2b" || model == "gemma4_e2b_web") {
+            // the CPU and web builds have no audio encoder
             const rejected = await ask({
                 ...audioInput,
                 messages: [{
@@ -514,7 +514,7 @@ const main = async () => {
     });
     await send("Runtime.enable");
     await send("Page.enable");
-    const model = process.argv[4] || "gemma4_e2b_limited";
+    const model = process.argv[4] || "gemma4_e2b_web";
     const only = process.env.LIVE_ONLY || "";
     const page = process.env.LIVE_PAGE || "index.html";
     await send("Page.navigate", {

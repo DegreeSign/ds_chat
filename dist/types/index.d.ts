@@ -172,6 +172,8 @@ interface ChatModel {
         url?: string;
         /** Optional pinned repository revision */
         revision?: string;
+        /** Context window cap */
+        context?: number;
         /** Optional CPU vision projector */
         mmproj?: {
             /** Projector repository override */

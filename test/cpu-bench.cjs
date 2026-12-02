@@ -147,7 +147,7 @@ const askModel = (target, prompt, timeoutMs) => new Promise(resolve => {
 const runResident = async () => {
     const
         cpuModel = ChatModelId.qwen3_vl_2b_instruct,
-        gpuModel = ChatModelId.gemma4_e2b_limited,
+        gpuModel = ChatModelId.gemma4_e2b_web,
         prompt = "What is the capital of France? Answer in one word.";
     let cpuLoadMs = 0, gpuLoadMs = 0;
     let startedAt = performance.now();

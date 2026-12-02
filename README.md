@@ -215,7 +215,7 @@ descriptionEnhanced(
 
 Take one English description, translate it when the target is not English, then
 build its gallery tags from the same text. Without a `model` override, the text
-model is `gemma4_e2b_limited` when a WebGPU adapter exists and `qwen3_vl_2b`
+model is `gemma4_e2b_web` when a WebGPU adapter exists and `qwen3_vl_2b`
 otherwise. The tag pass asks for three English words, then fills the target
 language key of each tag. A failed translation, or the reply
 `CANNOT_TRANSLATE`, keeps the English description. A failed tag call leaves the
@@ -353,16 +353,14 @@ passes `logging: true`.
 | `qwen3_vl_2b_instruct` | Qwen3-VL 2B Instruct | No | Yes | No | Yes | No |
 | `qwen3_vl_2b_instruct_q3` | Qwen3-VL 2B Instruct Q3 | No | Yes | No | Yes | No |
 | `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No |
-| `gemma4_e2b_limited` | Gemma 4 E2B limited | Yes | No | No | No | Yes |
 | `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes |
 | `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes |
-| `qwen3_5_4b` | Qwen3.5 4B | Yes | No | No | No | Yes |
 | `minicpm5_2b` | MiniCPM5 2B | Yes | No | No | No | Yes |
-| `internvl3_5_2b` | InternVL3.5 2B | No | Yes | No | No | Yes |
 
 Every artifact is pinned to a repository revision, so a download always yields
 the exact file that was validated. A projector may live in another repository
-and carries its own revision.
+and carries its own revision. Each artifact also sets a `context` cap, and the
+engine uses the smaller of that cap and the device window.
 
 `qwen3_vl_2b` is the general and vision model: a 445 MB projector with the
 model, about 1.5 GB in total, and a 4096 token context on a phone or 8192 on a
@@ -372,32 +370,21 @@ desktop. Its projector shares the text thread budget, so image turns wait.
 with the same Q8_0 projector and no reasoning pass; the Q3_K_M variant is about
 160 MB smaller.
 
-`gemma4_e2b_limited` loads the 2.0 GB `gemma-4-E2B-it-gpu.litertlm` with a
-32768 token context on a desktop and 16384 on a phone, without vision or audio
-encoders. A first call downloads it and later calls reuse it; an interrupted
-download resumes from the last committed part.
-
 `gemma4_e2b_qat` is the Unsloth QAT build in `UD-Q4_K_XL` GGUF form, text-only
 and 2.6 GB. It is the CPU companion to the Gemma 4 WebGPU builds; a host that
 already ships the file can set the optional `cpu.url` to skip the download.
 
-`gemma4_e2b_web` loads the older 2.0 GB `gemma-4-E2B-it-web.litertlm` web
-build, text-only like the limited build and pinned to the same revision. Use it
-when a GPU produces incoherent replies with the current file, as an A/B test on
-the same device; the default pick stays `gemma4_e2b_limited`.
+`gemma4_e2b_web` loads the 2.0 GB `gemma-4-E2B-it-web.litertlm` web build, with
+a 32768 token context on a desktop and 16384 on a phone, without vision or audio
+encoders. A first call downloads it and later calls reuse it; an interrupted
+download resumes from the last committed part. It is the default pick on
+WebGPU.
 
 `qwen3_5_2b` loads the 2.1 GB `Qwen3.5-2B_int8.litertlm` text build with a
 4096 token context. It answers directly and has no reasoning pass.
 
-`qwen3_5_4b` loads the 2.7 GB mixed INT4 GPU composite build of Qwen3.5 4B for
-LiteRT-LM 0.19.x, with a 4096 token context and a thinking switch.
-
 `minicpm5_2b` loads the 1.6 GB `MiniCPM5-2B_int4.litertlm` text build with a
 4096 token context. It declares a thought channel and a thinking switch.
-
-`internvl3_5_2b` loads the 1.6 GB `model.litertlm` vision build with a
-Qwen3-1.7B decoder and a 2048 token context. Each image takes 256 vision
-tokens.
 
 ## Prompt assembly
 
@@ -428,7 +415,7 @@ user:      {next turn}
 
 ## Enable WebGPU
 
-A request without `model` picks `gemma4_e2b_limited` when the browser exposes a
+A request without `model` picks `gemma4_e2b_web` when the browser exposes a
 usable WebGPU adapter and `qwen3_vl_2b` when it does not. `gpuAdapter()` rejects
 software fallback adapters only, so missing adapter metadata no longer matters;
 pass `true` to force the probe. Every snapshot reports the running build in

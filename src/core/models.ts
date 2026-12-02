@@ -20,6 +20,7 @@ const
                 repo: `Qwen/Qwen3-VL-2B-Thinking-GGUF`,
                 file: `Qwen3VL-2B-Thinking-Q4_K_M.gguf`,
                 revision: `76646427920e08bd278e46af11c5db8532e6a657`,
+                context: 8192,
                 mmproj: {
                     file: `mmproj-Qwen3VL-2B-Thinking-Q8_0.gguf`,
                     revision: `76646427920e08bd278e46af11c5db8532e6a657`,
@@ -33,6 +34,7 @@ const
                 repo: `unsloth/Qwen3-VL-2B-Instruct-GGUF`,
                 file: `Qwen3-VL-2B-Instruct-Q4_K_M.gguf`,
                 revision: `8dcb98e52a1d1d02dce9249e5ab15bae8121c666`,
+                context: 8192,
                 mmproj: {
                     repo: `Qwen/Qwen3-VL-2B-Instruct-GGUF`,
                     file: `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
@@ -48,6 +50,7 @@ const
                 repo: `unsloth/Qwen3-VL-2B-Instruct-GGUF`,
                 file: `Qwen3-VL-2B-Instruct-Q3_K_M.gguf`,
                 revision: `8dcb98e52a1d1d02dce9249e5ab15bae8121c666`,
+                context: 8192,
                 mmproj: {
                     repo: `Qwen/Qwen3-VL-2B-Instruct-GGUF`,
                     file: `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
@@ -63,19 +66,7 @@ const
                 repo: `unsloth/gemma-4-E2B-it-qat-GGUF`,
                 file: `gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf`,
                 revision: `66a399f68ddd113b06dff02fca9523e55465d11d`,
-            },
-        },
-        {
-            // text-only GPU build
-            id: ChatModelId.gemma4_e2b_limited,
-            reasoning: true,
-            litert: {
-                repo: `litert-community/gemma-4-E2B-it-litert-lm`,
-                file: `gemma-4-E2B-it-gpu.litertlm`,
-                // pinned before web build
-                revision: `3d48132a00cf76de57d926de30f5c5c5ed9b8c0d`,
-                vision: false,
-                audio: false,
+                context: 8192,
             },
         },
         {
@@ -85,8 +76,8 @@ const
             litert: {
                 repo: `litert-community/gemma-4-E2B-it-litert-lm`,
                 file: `gemma-4-E2B-it-web.litertlm`,
-                // pinned web build
                 revision: `3d48132a00cf76de57d926de30f5c5c5ed9b8c0d`,
+                context: 32768,
                 vision: false,
                 audio: false,
             },
@@ -105,19 +96,6 @@ const
             },
         },
         {
-            // text-only 4B GPU
-            id: ChatModelId.qwen3_5_4b,
-            reasoning: true,
-            litert: {
-                repo: `litert-community/Qwen3.5-4B`,
-                file: `Qwen3.5-4B_mixed_int4_gpu_composite_v0190.litertlm`,
-                revision: `fbb2224ddec0ae5e4c834547c2e2fc326736477a`,
-                context: 4096,
-                vision: false,
-                audio: false,
-            },
-        },
-        {
             // text-only 2B GPU
             id: ChatModelId.minicpm5_2b,
             reasoning: true,
@@ -127,20 +105,6 @@ const
                 revision: `ad9c1b589c56dd3f442788ac4271d43983de6fb3`,
                 context: 4096,
                 vision: false,
-                audio: false,
-            },
-        },
-        {
-            // vision 2B GPU
-            id: ChatModelId.internvl3_5_2b,
-            reasoning: false,
-            litert: {
-                repo: `litert-community/InternVL3_5-2B`,
-                file: `model.litertlm`,
-                revision: `1779652e5c421462d35583c4218864404154fbc9`,
-                context: 2048,
-                visionTokens: 256,
-                vision: true,
                 audio: false,
             },
         },
@@ -169,20 +133,29 @@ const
     contextWindow = (model: ChatModel): number => {
         const
             mobile = mobileDevice(),
-            litert = model.litert;
-        if (litert) {
-            const gpuWindow = mobile
+            litert = model.litert,
+            gpuWindow = mobile
                 ? mobileLitertContextWindow
-                : litertContextWindow;
-            return litert.context
-                ? Math.min(litert.context, gpuWindow)
-                : gpuWindow;
-        }
-        return mobile ? mobileCpuContextWindow : cpuContextWindow;
+                : litertContextWindow,
+            cpuWindow = mobile
+                ? mobileCpuContextWindow
+                : cpuContextWindow,
+            window = litert ? gpuWindow : cpuWindow,
+            context = litert ? litert.context : model.cpu?.context;
+        return context ? Math.min(context, window) : window;
     },
     /** Find catalog entry by id */
-    findLlmModel = (id?: string): ChatModel | undefined =>
-        id ? llmModels.find(model => model.id == id) : undefined,
+    findLlmModel = (id?: string): ChatModel | undefined => {
+        // deprecated ids map current
+        const resolved = id == ChatModelId.gemma4_e2b_limited
+            ? ChatModelId.gemma4_e2b_web
+            : id == ChatModelId.qwen3_5_4b
+                ? ChatModelId.qwen3_5_2b
+                : id;
+        return resolved
+            ? llmModels.find(model => model.id == resolved)
+            : undefined;
+    },
     /** Whether adapter is hardware */
     usableGpu = (adapter: GpuAdapter): boolean =>
         adapter.info?.isFallbackAdapter !== true
@@ -211,7 +184,7 @@ const
     defaultLlmModel = async (): Promise<ChatModelId | undefined> => {
         if (!defaultModel)
             defaultModel = (async () => (await gpuAdapter()
-                ? ChatModelId.gemma4_e2b_limited
+                ? ChatModelId.gemma4_e2b_web
                 : ChatModelId.qwen3_vl_2b))();
         return await defaultModel;
     },

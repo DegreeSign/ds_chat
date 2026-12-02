@@ -427,7 +427,7 @@ const definitions: Array<{
                 assertEqual(
                     ChatModelId.gemma4_e2b_limited,
                     `gemma4-e2b-limited`,
-                    `limited gemma id`,
+                    `deprecated gemma id`,
                 );
                 assertEqual(
                     ChatModelId.gemma4_e2b_web,
@@ -442,7 +442,7 @@ const definitions: Array<{
                 assertEqual(
                     ChatModelId.qwen3_5_4b,
                     `qwen3.5-4b`,
-                    `qwen35 large id`,
+                    `deprecated qwen35 id`,
                 );
                 assertEqual(
                     ChatModelId.minicpm5_2b,
@@ -452,7 +452,7 @@ const definitions: Array<{
                 assertEqual(
                     ChatModelId.internvl3_5_2b,
                     `internvl3.5-2b`,
-                    `internvl id`,
+                    `deprecated custom id`,
                 );
                 assertEqual(BuiltinTool.websearch, `websearch`, `websearch tool`);
                 assertEqual(BuiltinTool.calculate, `calculate`, `calculate tool`);
@@ -472,7 +472,13 @@ const definitions: Array<{
         {
             name: `models/catalog`,
             run: () => {
-                assertEqual(llmModels.length, 10, `catalog size`);
+                assertEqual(llmModels.length, 7, `catalog size`);
+                for (const model of llmModels)
+                    assertEqual(
+                        typeof (model.cpu?.context ?? model.litert?.context),
+                        `number`,
+                        `model context`,
+                    );
                 assertEqual(cpuContextWindow, 8192, `cpu window`);
                 assertEqual(litertContextWindow, 32768, `gpu window`);
                 assertEqual(
@@ -484,6 +490,11 @@ const definitions: Array<{
                     modelOf(ChatModelId.qwen3_vl_2b).reasoning,
                     true,
                     `qwen reasoning`,
+                );
+                assertEqual(
+                    modelOf(ChatModelId.qwen3_vl_2b).cpu?.context,
+                    8192,
+                    `qwen ctx`,
                 );
                 assertEqual(
                     modelOf(ChatModelId.qwen3_vl_2b).cpu?.mmproj?.file,
@@ -546,22 +557,6 @@ const definitions: Array<{
                     `q3 projector`,
                 );
                 assertEqual(supportsImages(instructQ3), true, `q3 images`);
-                const limited = modelOf(ChatModelId.gemma4_e2b_limited);
-                assertEqual(limited.reasoning, true, `limited reasoning`);
-                assertEqual(
-                    limited.litert?.repo,
-                    `litert-community/gemma-4-E2B-it-litert-lm`,
-                    `limited repo`,
-                );
-                assertEqual(
-                    limited.litert?.file,
-                    `gemma-4-E2B-it-gpu.litertlm`,
-                    `limited file`,
-                );
-                assertEqual(limited.litert?.vision, false, `limited vision`);
-                assertEqual(limited.litert?.audio, false, `limited audio`);
-                assertEqual(supportsImages(limited), false, `limited images`);
-                assertEqual(supportsAudio(limited), false, `limited audio support`);
                 const web = modelOf(ChatModelId.gemma4_e2b_web);
                 assertEqual(web.reasoning, true, `web reasoning`);
                 assertEqual(
@@ -574,6 +569,7 @@ const definitions: Array<{
                     `gemma-4-E2B-it-web.litertlm`,
                     `web file`,
                 );
+                assertEqual(web.litert?.context, 32768, `web ctx`);
                 assertEqual(web.litert?.vision, false, `web vision`);
                 assertEqual(web.litert?.audio, false, `web audio`);
                 assertEqual(supportsImages(web), false, `web images`);
@@ -587,15 +583,6 @@ const definitions: Array<{
                 );
                 assertEqual(qwenSmall.litert?.context, 4096, `qwen35 small ctx`);
                 assertEqual(supportsImages(qwenSmall), false, `qwen35 text`);
-                const qwenLarge = modelOf(ChatModelId.qwen3_5_4b);
-                assertEqual(qwenLarge.reasoning, true, `qwen35 large thinking`);
-                assertEqual(
-                    qwenLarge.litert?.file,
-                    `Qwen3.5-4B_mixed_int4_gpu_composite_v0190.litertlm`,
-                    `qwen35 large file`,
-                );
-                assertEqual(qwenLarge.litert?.context, 4096, `qwen35 large ctx`);
-                assertEqual(supportsImages(qwenLarge), false, `qwen35 large text`);
                 const minicpm = modelOf(ChatModelId.minicpm5_2b);
                 assertEqual(minicpm.reasoning, true, `minicpm thinking`);
                 assertEqual(
@@ -605,30 +592,20 @@ const definitions: Array<{
                 );
                 assertEqual(minicpm.litert?.context, 4096, `minicpm ctx`);
                 assertEqual(supportsImages(minicpm), false, `minicpm text`);
-                const internvl = modelOf(ChatModelId.internvl3_5_2b);
-                assertEqual(internvl.reasoning, false, `internvl thinking`);
                 assertEqual(
-                    internvl.litert?.file,
-                    `model.litertlm`,
-                    `internvl file`,
+                    contextWindow(modelOf(ChatModelId.qwen3_vl_2b)),
+                    8192,
+                    `cpu window`,
                 );
-                assertEqual(internvl.litert?.context, 2048, `internvl ctx`);
-                assertEqual(internvl.litert?.visionTokens, 256, `internvl tokens`);
-                assertEqual(supportsImages(internvl), true, `internvl images`);
                 assertEqual(
                     contextWindow(qwenSmall),
                     4096,
                     `qwen35 small window`,
                 );
-                assertEqual(
-                    contextWindow(internvl),
-                    2048,
-                    `internvl window`,
-                );
                 const artifacts = llmModels.flatMap(model => model.cpu
                     ? [model.cpu, ...(model.cpu.mmproj ? [model.cpu.mmproj] : [])]
                     : model.litert ? [model.litert] : []);
-                assertEqual(artifacts.length, 13, `artifact count`);
+                assertEqual(artifacts.length, 10, `artifact count`);
                 for (const artifact of artifacts)
                     assertEqual(
                         artifact.revision?.length,
@@ -657,7 +634,7 @@ const definitions: Array<{
                 };
                 assertEqual(supportsAudio(cpuAudio), true, `cpu audio`);
                 const textOnlyGpu: ChatModel = {
-                    id: ChatModelId.gemma4_e2b_limited,
+                    id: ChatModelId.gemma4_e2b_web,
                     reasoning: false,
                     litert: {
                         repo: `text-only`,
@@ -673,7 +650,7 @@ const definitions: Array<{
                 );
                 assertEqual(supportsAudio(textOnlyGpu), false, `gpu text audio`);
                 const audioGpu: ChatModel = {
-                    id: ChatModelId.gemma4_e2b_limited,
+                    id: ChatModelId.gemma4_e2b_web,
                     reasoning: false,
                     litert: {
                         repo: `audio`,
@@ -699,7 +676,7 @@ const definitions: Array<{
                 assertEqual(
                     picked,
                     await gpuAdapter()
-                        ? ChatModelId.gemma4_e2b_limited
+                        ? ChatModelId.gemma4_e2b_web
                         : ChatModelId.qwen3_vl_2b,
                     `default device pick`,
                 );
@@ -711,8 +688,13 @@ const definitions: Array<{
                 );
                 assertEqual(
                     (await resolveLlmModel(ChatModelId.gemma4_e2b_limited))?.id,
-                    ChatModelId.gemma4_e2b_limited,
-                    `asked limited gemma`,
+                    ChatModelId.gemma4_e2b_web,
+                    `deprecated gemma aliases web`,
+                );
+                assertEqual(
+                    (await resolveLlmModel(ChatModelId.qwen3_5_4b))?.id,
+                    ChatModelId.qwen3_5_2b,
+                    `deprecated qwen aliases 2b`,
                 );
                 assertEqual(
                     await resolveLlmModel(`missing` as ChatModelId),
@@ -814,14 +796,14 @@ const definitions: Array<{
                     `mobile gpu window step`,
                 );
                 assertEqual(
-                    supportsImages(modelOf(ChatModelId.gemma4_e2b_limited)),
+                    supportsImages(modelOf(ChatModelId.gemma4_e2b_web)),
                     false,
-                    `limited images`,
+                    `web images`,
                 );
                 assertEqual(
-                    supportsAudio(modelOf(ChatModelId.gemma4_e2b_limited)),
+                    supportsAudio(modelOf(ChatModelId.gemma4_e2b_web)),
                     false,
-                    `limited audio`,
+                    `web audio`,
                 );
             },
         },
@@ -1389,7 +1371,7 @@ const definitions: Array<{
             run: () => {
                 const
                     model: ChatModel = {
-                        id: ChatModelId.gemma4_e2b_limited,
+                        id: ChatModelId.gemma4_e2b_web,
                         reasoning: false,
                         litert: {
                             repo: `vision`,
@@ -1409,7 +1391,7 @@ const definitions: Array<{
                     }),
                     text = litertSettings({
                         model: {
-                            id: ChatModelId.gemma4_e2b_limited,
+                            id: ChatModelId.gemma4_e2b_web,
                             reasoning: false,
                             litert: {
                                 repo: `text-only`,
@@ -1425,7 +1407,7 @@ const definitions: Array<{
                     }),
                     audio = litertSettings({
                         model: {
-                            id: ChatModelId.gemma4_e2b_limited,
+                            id: ChatModelId.gemma4_e2b_web,
                             reasoning: false,
                             litert: {
                                 repo: `audio-only`,
@@ -1439,13 +1421,13 @@ const definitions: Array<{
                         source,
                         mod,
                     }),
-                    internvl = litertSettings({
+                    custom = litertSettings({
                         model: {
-                            id: ChatModelId.internvl3_5_2b,
+                            id: ChatModelId.qwen3_vl_2b,
                             reasoning: false,
                             litert: {
-                                repo: `internvl`,
-                                file: `internvl.litertlm`,
+                                repo: `vision`,
+                                file: `vision.litertlm`,
                                 vision: true,
                                 visionTokens: 256,
                                 audio: false,
@@ -1458,12 +1440,12 @@ const definitions: Array<{
                     });
                 assertEqual(visionTokens, 70, `smallest budget`);
                 assertEqual(
-                    internvl.maxVisionTokensPerImage,
+                    custom.maxVisionTokensPerImage,
                     256,
                     `model vision tokens`,
                 );
                 assertEqual(
-                    internvl.minVisionTokensPerImage,
+                    custom.minVisionTokensPerImage,
                     256,
                     `model vision min`,
                 );
@@ -1561,7 +1543,7 @@ const definitions: Array<{
             name: `stream/stall`,
             run: async () => {
                 const
-                    model = modelOf(ChatModelId.gemma4_e2b_limited),
+                    model = modelOf(ChatModelId.gemma4_e2b_web),
                     silent = async function* () {
                         await new Promise(() => { });
                     },
@@ -1925,7 +1907,7 @@ const definitions: Array<{
                     }),
                     progress: number[] = [],
                     loaded = await runtime.load({
-                        model: modelOf(ChatModelId.gemma4_e2b_limited),
+                        model: modelOf(ChatModelId.gemma4_e2b_web),
                         limits: resolveLlmLimits(),
                         onProgress: value => progress.push(value),
                     });
@@ -1933,7 +1915,7 @@ const definitions: Array<{
                 assertEqual(runtime.ready(), true, `gpu ready`);
                 assertEqual(runtime.backend(), LlmBackend.gpu, `gpu backend`);
                 assertEqual(calls.start, 1, `gpu started`);
-                assertEqual(models[0].id, ChatModelId.gemma4_e2b_limited, `gpu model`);
+                assertEqual(models[0].id, ChatModelId.gemma4_e2b_web, `gpu model`);
                 assertEqual(progress[progress.length - 1], 1, `gpu progress`);
                 const
                     reasoned: string[] = [],
@@ -1969,7 +1951,7 @@ const definitions: Array<{
                     `cpu loaded`,
                 );
                 assertEqual(
-                    await load(ChatModelId.gemma4_e2b_limited),
+                    await load(ChatModelId.gemma4_e2b_web),
                     true,
                     `gpu loaded`,
                 );
@@ -2049,7 +2031,7 @@ const definitions: Array<{
             run: async () => {
                 const cpuOnly = runtimeWith({ backend: LlmBackend.cpu });
                 const cpuLoaded = await cpuOnly.runtime.load({
-                    model: modelOf(ChatModelId.gemma4_e2b_limited),
+                    model: modelOf(ChatModelId.gemma4_e2b_web),
                     limits: resolveLlmLimits(),
                     onProgress: () => { },
                 });
@@ -2075,7 +2057,7 @@ const definitions: Array<{
                         engines: { cpu: cpu.engine, litert: gpu.engine },
                     }),
                     cpuModel = modelOf(ChatModelId.qwen3_vl_2b),
-                    gpuModel = modelOf(ChatModelId.gemma4_e2b_limited),
+                    gpuModel = modelOf(ChatModelId.gemma4_e2b_web),
                     load = (model: typeof cpuModel) => runtime.load({
                         model,
                         limits: resolveLlmLimits(),
@@ -2128,7 +2110,7 @@ const definitions: Array<{
                         engines: { cpu: cpu.engine, litert: gpu.engine },
                     }),
                     cpuModel = modelOf(ChatModelId.qwen3_vl_2b_instruct_q3),
-                    gpuModel = modelOf(ChatModelId.gemma4_e2b_limited),
+                    gpuModel = modelOf(ChatModelId.gemma4_e2b_web),
                     cpuLoad = runtime.load({
                         model: cpuModel,
                         limits: resolveLlmLimits(),
@@ -2206,7 +2188,7 @@ const definitions: Array<{
                         mobile: () => false,
                     }),
                     cpuModel = modelOf(ChatModelId.qwen3_vl_2b),
-                    first = modelOf(ChatModelId.gemma4_e2b_limited),
+                    first = modelOf(ChatModelId.gemma4_e2b_web),
                     second = modelOf(ChatModelId.qwen3_vl_2b);
                 await runtime.load({
                     model: cpuModel,
@@ -2241,7 +2223,7 @@ const definitions: Array<{
                         mobile: () => true,
                     }),
                     cpuModel = modelOf(ChatModelId.qwen3_vl_2b),
-                    gpuModel = modelOf(ChatModelId.gemma4_e2b_limited);
+                    gpuModel = modelOf(ChatModelId.gemma4_e2b_web);
                 await runtime.load({
                     model: cpuModel,
                     limits: resolveLlmLimits(),
@@ -2572,14 +2554,14 @@ const definitions: Array<{
                     }),
                     statuses: ChatStatusSnapshot[] = [],
                     loaded = await createPreloadOn(runtime)({
-                        model: ChatModelId.gemma4_e2b_limited,
+                        model: ChatModelId.gemma4_e2b_web,
                         onStatus: value => statuses.push(value),
                     });
                 assertEqual(loaded, true, `gpu preloaded`);
                 assertEqual(calls.start, 1, `gpu start`);
                 const last = statuses[statuses.length - 1];
                 assertEqual(last.ready, true, `gpu ready`);
-                assertEqual(last.model, ChatModelId.gemma4_e2b_limited, `gpu model`);
+                assertEqual(last.model, ChatModelId.gemma4_e2b_web, `gpu model`);
                 assertEqual(last.backend, LlmBackend.gpu, `gpu backend`);
                 assertEqual(last.supportsImages, false, `gpu images`);
                 assertEqual(last.supportsAudio, false, `gpu audio`);
@@ -3342,7 +3324,7 @@ const definitions: Array<{
                         chatText: `seen`,
                     });
                 chat({
-                    model: ChatModelId.gemma4_e2b_limited,
+                    model: ChatModelId.gemma4_e2b_web,
                     messages: [{ role: LlmRole.user, content: `what`, images: [image] }],
                     onResponse: value => replies.push(value),
                     onStatus: value => statuses.push(value),
@@ -3351,7 +3333,7 @@ const definitions: Array<{
                 assertEqual(requests.length, 1, `gpu chat`);
                 assertEqual(requests[0].messages[0].images, undefined, `gpu image dropped`);
                 const last = statuses[statuses.length - 1];
-                assertEqual(statuses[0].model, ChatModelId.gemma4_e2b_limited, `gpu model start`);
+                assertEqual(statuses[0].model, ChatModelId.gemma4_e2b_web, `gpu model start`);
                 assertEqual(last.backend, LlmBackend.gpu, `gpu backend`);
                 assertEqual(last.supportsImages, false, `gpu supports images`);
                 assertEqual(last.supportsAudio, false, `gpu supports audio`);
@@ -3385,7 +3367,7 @@ const definitions: Array<{
                             chatText: `seen`,
                         });
                     chat({
-                        model: ChatModelId.gemma4_e2b_limited,
+                        model: ChatModelId.gemma4_e2b_web,
                         messages: [userMessage(`hi`)],
                         onResponse: () => { },
                         onStatus: value => statuses.push(value),
@@ -3393,17 +3375,17 @@ const definitions: Array<{
                     await waitFor(() => requests.length == 1, `mobile swap chat`);
                     assertEqual(
                         models[0].id,
-                        ChatModelId.gemma4_e2b_limited,
+                        ChatModelId.gemma4_e2b_web,
                         `mobile build loaded`,
                     );
                     assertEqual(
                         statuses[0].model,
-                        ChatModelId.gemma4_e2b_limited,
+                        ChatModelId.gemma4_e2b_web,
                         `mobile build start`,
                     );
                     assertEqual(
                         statuses[statuses.length - 1].model,
-                        ChatModelId.gemma4_e2b_limited,
+                        ChatModelId.gemma4_e2b_web,
                         `mobile build end`,
                     );
                     assertEqual(statuses[0].supportsImages, false, `mobile no images`);
@@ -3425,7 +3407,7 @@ const definitions: Array<{
             },
         },
         {
-            name: `chat/desktop limited build`,
+            name: `chat/desktop web build`,
             run: async () => {
                 const
                     nav = navigator as Navigator & {
@@ -3451,29 +3433,29 @@ const definitions: Array<{
                             chatText: `seen`,
                         });
                     chat({
-                        model: ChatModelId.gemma4_e2b_limited,
+                        model: ChatModelId.gemma4_e2b_web,
                         messages: [userMessage(`hi`)],
                         onResponse: () => { },
                         onStatus: value => statuses.push(value),
                     });
-                    await waitFor(() => requests.length == 1, `limited chat`);
+                    await waitFor(() => requests.length == 1, `web chat`);
                     assertEqual(
                         models[0].id,
-                        ChatModelId.gemma4_e2b_limited,
-                        `desktop limited loaded`,
+                        ChatModelId.gemma4_e2b_web,
+                        `desktop web loaded`,
                     );
                     assertEqual(
                         statuses[0].model,
-                        ChatModelId.gemma4_e2b_limited,
-                        `limited build start`,
+                        ChatModelId.gemma4_e2b_web,
+                        `web build start`,
                     );
                     assertEqual(
                         statuses[statuses.length - 1].model,
-                        ChatModelId.gemma4_e2b_limited,
-                        `limited build end`,
+                        ChatModelId.gemma4_e2b_web,
+                        `web build end`,
                     );
-                    assertEqual(statuses[0].supportsImages, false, `limited no images`);
-                    assertEqual(statuses[0].supportsAudio, false, `limited no audio`);
+                    assertEqual(statuses[0].supportsImages, false, `web no images`);
+                    assertEqual(statuses[0].supportsAudio, false, `web no audio`);
                 } finally {
                     if (hadAgent)
                         Object.defineProperty(nav, `userAgent`, {
@@ -3499,7 +3481,7 @@ const definitions: Array<{
                     gpuStatuses: ChatStatusSnapshot[] = [],
                     gpuReplies: string[] = [];
                 gpu.chat({
-                    model: ChatModelId.gemma4_e2b_limited,
+                    model: ChatModelId.gemma4_e2b_web,
                     messages: [{ role: LlmRole.user, content: `listen`, audio: [audio] }],
                     onResponse: value => gpuReplies.push(value),
                     onStatus: value => gpuStatuses.push(value),
@@ -3521,7 +3503,7 @@ const definitions: Array<{
                     only = chatWith({ backend: LlmBackend.gpu, chatText: `heard` }),
                     onlyStatuses: ChatStatusSnapshot[] = [];
                 only.chat({
-                    model: ChatModelId.gemma4_e2b_limited,
+                    model: ChatModelId.gemma4_e2b_web,
                     messages: [{ role: LlmRole.user, content: ``, audio: [audio] }],
                     onResponse: () => { },
                     onStatus: value => onlyStatuses.push(value),
@@ -3739,7 +3721,7 @@ const definitions: Array<{
                         mobile: () => false,
                     }),
                     cpuModel = modelOf(ChatModelId.qwen3_vl_2b),
-                    gpuModel = modelOf(ChatModelId.gemma4_e2b_limited);
+                    gpuModel = modelOf(ChatModelId.gemma4_e2b_web);
                 await runtime.load({
                     model: cpuModel,
                     limits: resolveLlmLimits(),
@@ -3976,7 +3958,7 @@ const definitions: Array<{
                     instructQ3 = visionLimits(
                         modelOf(ChatModelId.qwen3_vl_2b_instruct_q3)),
                     thinking = visionLimits(modelOf(ChatModelId.qwen3_vl_2b)),
-                    text = visionLimits(modelOf(ChatModelId.gemma4_e2b_limited));
+                    text = visionLimits(modelOf(ChatModelId.gemma4_e2b_web));
                 assertEqual(instruct.image_min_tokens, 16, `instruct min`);
                 assertEqual(instruct.image_max_tokens, 128, `instruct max`);
                 assertEqual(instructQ3.image_min_tokens, 16, `q3 min`);
