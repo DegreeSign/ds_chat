@@ -8,6 +8,7 @@ import {
 import {
     createDescribeImageOn,
     createDescriptionEnhancedOn,
+    describeGpuModelId,
     describeImage,
     descriptionEnhanced,
     imageReplyTokens,
@@ -371,6 +372,7 @@ const definitions: Array<{
                         `clearModelCache`,
                         `createChat`,
                         `currencyTool`,
+                        `describeGpuModelId`,
                         `describeImage`,
                         `describeImages`,
                         `describeModelId`,
@@ -425,6 +427,16 @@ const definitions: Array<{
                     `deprecated instruct q3 id`,
                 );
                 assertEqual(
+                    ChatModelId.qwen2_vl_2b_web,
+                    `qwen2-vl-2b-web`,
+                    `qwen2 web id`,
+                );
+                assertEqual(
+                    describeGpuModelId,
+                    ChatModelId.qwen2_vl_2b_web,
+                    `gpu describer id`,
+                );
+                assertEqual(
                     ChatModelId.gemma4_e2b_limited,
                     `gemma4-e2b-limited`,
                     `deprecated gemma id`,
@@ -472,7 +484,7 @@ const definitions: Array<{
         {
             name: `models/catalog`,
             run: () => {
-                assertEqual(llmModels.length, 6, `catalog size`);
+                assertEqual(llmModels.length, 7, `catalog size`);
                 for (const model of llmModels)
                     assertEqual(
                         typeof (model.cpu?.context ?? model.litert?.context),
@@ -534,6 +546,29 @@ const definitions: Array<{
                     `instruct projector`,
                 );
                 assertEqual(supportsImages(instruct), true, `instruct images`);
+                const qwen2 = modelOf(ChatModelId.qwen2_vl_2b_web);
+                assertEqual(qwen2.reasoning, false, `qwen2 no thinking`);
+                assertEqual(
+                    qwen2.litert?.repo,
+                    `litert-community/Qwen2-VL-2B`,
+                    `qwen2 repo`,
+                );
+                assertEqual(
+                    qwen2.litert?.file,
+                    `Qwen2-VL-2B.litertlm`,
+                    `qwen2 file`,
+                );
+                assertEqual(
+                    qwen2.litert?.revision,
+                    `57b41daa917a05eab9466dc106dc8b6d76555677`,
+                    `qwen2 revision`,
+                );
+                assertEqual(qwen2.litert?.context, 4096, `qwen2 ctx`);
+                assertEqual(qwen2.litert?.visionTokens, 576, `qwen2 vision`);
+                assertEqual(qwen2.litert?.imageSize?.width, 672, `qwen2 width`);
+                assertEqual(qwen2.litert?.imageSize?.height, 672, `qwen2 height`);
+                assertEqual(supportsImages(qwen2), true, `qwen2 images`);
+                assertEqual(supportsAudio(qwen2), false, `qwen2 no audio`);
                 const web = modelOf(ChatModelId.gemma4_e2b_web);
                 assertEqual(web.reasoning, true, `web reasoning`);
                 assertEqual(
@@ -582,7 +617,7 @@ const definitions: Array<{
                 const artifacts = llmModels.flatMap(model => model.cpu
                     ? [model.cpu, ...(model.cpu.mmproj ? [model.cpu.mmproj] : [])]
                     : model.litert ? [model.litert] : []);
-                assertEqual(artifacts.length, 8, `artifact count`);
+                assertEqual(artifacts.length, 9, `artifact count`);
                 for (const artifact of artifacts)
                     assertEqual(
                         artifact.revision?.length,
@@ -1444,7 +1479,7 @@ const definitions: Array<{
                 assertEqual(vision.audioBackend, 1, `audio backend`);
                 assertEqual(
                     vision.mainExecutorSettings?.maxNumImages,
-                    defaultLlmLimits.maxImages,
+                    1,
                     `max images`,
                 );
                 assertEqual(text.visionBackend, undefined, `no text vision`);
@@ -2695,6 +2730,91 @@ const definitions: Array<{
             },
         },
         {
+            name: `describe/image gpu`,
+            run: async () => {
+                await withGpu(async () => {
+                    const
+                        gpu = createFakeEngine({
+                            backend: LlmBackend.gpu,
+                            chatText: `GPU square`,
+                        }),
+                        cpu = createFakeEngine({
+                            backend: LlmBackend.cpu,
+                            chatText: `CPU square`,
+                        }),
+                        runtime = createRuntime({
+                            engines: { cpu: cpu.engine, litert: gpu.engine },
+                        }),
+                        text = await createDescribeImageOn(runtime)({
+                            image: `one`,
+                        });
+                    assertEqual(text, `GPU square`, `gpu description`);
+                    assertEqual(
+                        gpu.models[0]?.id,
+                        describeGpuModelId,
+                        `gpu describer model`,
+                    );
+                    assertEqual(cpu.calls.start, 0, `cpu untouched`);
+                    assertEqual(gpu.calls.chat, 1, `gpu chat`);
+                }, {});
+            },
+        },
+        {
+            name: `describe/image gpu fallback`,
+            run: async () => {
+                await withGpu(async () => {
+                    const
+                        gpu = createFakeEngine({
+                            backend: LlmBackend.gpu,
+                            failStart: true,
+                        }),
+                        cpu = createFakeEngine({
+                            backend: LlmBackend.cpu,
+                            chatText: `CPU square`,
+                        }),
+                        runtime = createRuntime({
+                            engines: { cpu: cpu.engine, litert: gpu.engine },
+                        }),
+                        text = await createDescribeImageOn(runtime)({
+                            image: `one`,
+                        });
+                    assertEqual(text, `CPU square`, `cpu fallback`);
+                    assertEqual(gpu.calls.start, 1, `gpu attempted`);
+                    assertEqual(cpu.calls.start, 1, `cpu loaded`);
+                    assertEqual(
+                        cpu.models[0]?.id,
+                        ChatModelId.qwen3_vl_2b_instruct,
+                        `cpu describer model`,
+                    );
+                }, {});
+            },
+        },
+        {
+            name: `describe/image gpu empty fallback`,
+            run: async () => {
+                await withGpu(async () => {
+                    const
+                        gpu = createFakeEngine({
+                            backend: LlmBackend.gpu,
+                            chatText: ``,
+                        }),
+                        cpu = createFakeEngine({
+                            backend: LlmBackend.cpu,
+                            chatText: `CPU square`,
+                        }),
+                        runtime = createRuntime({
+                            engines: { cpu: cpu.engine, litert: gpu.engine },
+                        }),
+                        text = await createDescribeImageOn(runtime)({
+                            image: `one`,
+                        });
+                    assertEqual(text, `CPU square`, `empty gpu fallback`);
+                    assertEqual(gpu.calls.chat, 1, `gpu attempted`);
+                    assertEqual(cpu.calls.chat, 1, `cpu described`);
+                }, {});
+            },
+        },
+        {
             name: `describe/image failure`,
             run: async () => {
                 resetEstimates();
@@ -3096,6 +3216,7 @@ const definitions: Array<{
             name: `describe/images gpu`,
             run: async () => {
                 await withGpu(async () => {
+                    let turn = 0;
                     const
                         cpu = createFakeEngine({
                             backend: LlmBackend.cpu,
@@ -3103,7 +3224,13 @@ const definitions: Array<{
                         }),
                         gpu = createFakeEngine({
                             backend: LlmBackend.gpu,
-                            chatText: `Ein rotes Quadrat`,
+                            chatImpl: async params => {
+                                const text = turn++
+                                    ? `Ein rotes Quadrat`
+                                    : `A red square`;
+                                params.onText(text);
+                                return text;
+                            },
                         }),
                         runtime = createRuntime({
                             engines: {
@@ -3125,9 +3252,14 @@ const definitions: Array<{
                         `Ein rotes Quadrat`,
                         `translated description`,
                     );
-                    assertEqual(gpu.calls.chat, 1, `one translation`);
+                    assertEqual(gpu.calls.chat, 2, `describe and translate`);
                     assertEqual(
                         gpu.requests[0].limits.maxReplyTokens,
+                        128,
+                        `describe budget`,
+                    );
+                    assertEqual(
+                        gpu.requests[1].limits.maxReplyTokens,
                         256,
                         `translation budget`,
                     );

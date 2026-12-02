@@ -520,21 +520,21 @@ const e = (from, to, kind) => EDGES.push({ from, to, kind });
 const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
-f(`entry`, `entry`, `index.ts`, `src/index.ts`, 56);
-f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 121);
-f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1069);
+f(`entry`, `entry`, `index.ts`, `src/index.ts`, 57);
+f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 123);
+f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1071);
 f(`chat`, `entry`, `chat.ts`, `src/chat/chat.ts`, 305);
-f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 595);
+f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 631);
 f(`prompts`, `entry`, `prompts.ts`, `src/describe/prompts.ts`, 107);
 f(`estimate`, `entry`, `estimate.ts`, `src/describe/estimate.ts`, 55);
 f(`deprecated`, `entry`, `deprecated.ts`, `src/describe/deprecated.ts`, 155);
 f(`log`, `runtime`, `log.ts`, `src/core/log.ts`, 7);
 f(`llm`, `runtime`, `service.ts`, `src/chat/service.ts`, 362);
-f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 201);
-f(`engine`, `engines`, `engine.ts`, `src/engines/engine.ts`, 645);
+f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 221);
+f(`engine`, `engines`, `engine.ts`, `src/engines/engine.ts`, 715);
 f(`wllama`, `engines`, `wllama.ts`, `src/engines/wllama.ts`, 607);
 f(`threads`, `engines`, `threads.ts`, `src/engines/threads.ts`, 7);
-f(`litert`, `engines`, `litert.ts`, `src/engines/litert.ts`, 684);
+f(`litert`, `engines`, `litert.ts`, `src/engines/litert.ts`, 683);
 f(`store`, `engines`, `store.ts`, `src/engines/store.ts`, 713);
 f(`images`, `engines`, `images.ts`, `src/engines/images.ts`, 179);
 f(`loader`, `engines`, `loader.js`, `src/engines/loader.js`, 6);
@@ -550,7 +550,7 @@ f(`assetsNode`, `assets`, `node.js`, `src/assets/node.js`, 13);
 f(`assetsNodeEsm`, `assets`, `nodeEsm.js`, `src/assets/nodeEsm.js`, 16);
 f(`assetsNodePaths`, `assets`, `nodePaths.js`, `src/assets/nodePaths.js`, 17);
 f(`external`, `assets`, `model weights`, `huggingface.co`, 0, true);
-f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5658);
+f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5790);
 f(`live`, `test`, `live.cjs`, `test/live.cjs`, 556);
 f(`vfixtures`, `test`, `fixtures.js`, `test/fixtures.js`, 74);
 f(`vnode`, `test`, `node.cjs`, `test/node.cjs`, 224);
@@ -564,12 +564,16 @@ f(`vswitch`, `test`, `switch.ts`, `test/switch.ts`, 249);
 f(`vswitchrun`, `test`, `switch.cjs`, `test/switch.cjs`, 284);
 f(`vswitchcfg`, `test`, `webpack.switch.config.cjs`,
     `test/webpack.switch.config.cjs`, 74);
+f(`vvision`, `test`, `vision.ts`, `test/vision.ts`, 139);
+f(`vvisionrun`, `test`, `vision.cjs`, `test/vision.cjs`, 292);
+f(`vvisioncfg`, `test`, `webpack.vision.config.cjs`,
+    `test/webpack.vision.config.cjs`, 74);
 f(`vassets`, `test`, `assets.ts`, `test/assets.ts`, 16);
 f(`webpack`, `build`, `webpack.config.ts`, `webpack.config.ts`, 150);
 f(`scripts`, `build`, `banner-wllama.cjs`, `scripts/banner-wllama.cjs`, 19);
 f(`patchLitert`, `build`, `patch-litert.cjs`, `scripts/patch-litert.cjs`, 30);
 f(`patchWllama`, `build`, `patch-wllama.cjs`, `scripts/patch-wllama.cjs`, 64);
-f(`package`, `build`, `package.json`, `package.json`, 82);
+f(`package`, `build`, `package.json`, `package.json`, 89);
 f(`tsconfig`, `build`, `tsconfig.json`, `tsconfig.json`, 18);
 
 // host boundary
@@ -601,7 +605,8 @@ n(`host`, `cancel`, 0, `CancelChat`, `() => void`,
 n(`entry`, `exports`, 1, `public exports`,
     `createChat · preloadModel · describeImage · descriptionEnhanced`
     + ` · translateTags · describeImages · describeTranslated`
-    + ` · describeModelId · imageReplyTokens · gpuAdapter · clearModelCache`
+    + ` · describeModelId · describeGpuModelId · imageReplyTokens`
+    + ` · gpuAdapter · clearModelCache`
     + ` · builtinTools · 3 tools + 11 enums`,
     `Only chat, describe, model probe, cache and tool exports plus the public`
     + ` types and enums leave the package; no tool reaches an engine`);
@@ -633,25 +638,25 @@ n(`chat`, `preloadModel`, 292, `preloadModel`,
     `Download and load a model before the first chat, bound to the singleton`);
 n(`chat`, `clearModelCache`, 294, `clearModelCache`, `() => Promise<void>`,
     `Release the loaded model and delete every cached model file`);
-n(`describe`, `describeImage`, 585, `describeImage`,
+n(`describe`, `describeImage`, 614, `describeImage`,
     `(input: DescribeImageInput) => Promise<string>`,
     `Describe one image in English, stream its text and speed, record its`
     + ` analysis and description estimates, bound to the singleton runtime`);
-n(`describe`, `descriptionEnhanced`, 587, `descriptionEnhanced`,
+n(`describe`, `descriptionEnhanced`, 616, `descriptionEnhanced`,
     `(input: DescriptionEnhancedInput) => Promise<DescriptionEnhanced>`,
     `Translate one English description and build its tags, tag translations`
     + ` and nsfw flag, bound to the singleton runtime`);
-n(`describe`, `createDescribeImageOn`, 283, `createDescribeImageOn`,
+n(`describe`, `createDescribeImageOn`, 277, `createDescribeImageOn`,
     `(service: Runtime) => (input) => Promise<string>`,
-    `Testable factory: load the describer, describe one image with the`
-    + ` system rules, time analysis and streaming, record both estimates`
+    `Testable factory: pick the GPU describer or the CPU fallback, load it,`
+    + ` describe one image, time analysis and streaming, record both estimates`
     + ` and report every model state through onStatus`);
-n(`describe`, `createDescriptionEnhancedOn`, 433, `createDescriptionEnhancedOn`,
+n(`describe`, `createDescriptionEnhancedOn`, 460, `createDescriptionEnhancedOn`,
     `(service: Runtime) => (input) => Promise<DescriptionEnhanced>`,
     `Testable factory: translate the description, tag it with nsfw, then`
     + ` translate the tags through the shared tag translator, keeping English`
     + ` when a call fails and recording each stage estimate`);
-n(`describe`, `tagsOf`, 83, `tagsOf`, `(reply: string) => ImageTag[]`,
+n(`describe`, `tagsOf`, 77, `tagsOf`, `(reply: string) => ImageTag[]`,
     `Parse one tag reply, clean each word and keep three tags with nsfw`);
 n(`describe`, `imageVisionTokens`, 48, `imageVisionTokens`, `192`,
     `Vision token budget of one described image`);
@@ -661,12 +666,15 @@ n(`describe`, `imageTemperature`, 46, `imageTemperature`, `0.1`,
     `Sampling temperature of one described image`);
 n(`describe`, `describeModelId`, 50, `describeModelId`,
     `ChatModelId.qwen3_vl_2b_instruct`,
-    `The Qwen3-VL 2B instruct Q4 describer used by default`);
-n(`describe`, `imageTags`, 52, `imageTags`, `3`,
+    `The Qwen3-VL 2B instruct Q4 describer used on the CPU`);
+n(`describe`, `describeGpuModelId`, 52, `describeGpuModelId`,
+    `ChatModelId.qwen2_vl_2b_web`,
+    `The Qwen2-VL 2B WebGPU describer used when a GPU exists`);
+n(`describe`, `imageTags`, 54, `imageTags`, `3`,
     `Tags kept for one image`);
-n(`describe`, `cannotTranslate`, 58, `CANNOT_TRANSLATE`, `CANNOT_TRANSLATE`,
+n(`describe`, `cannotTranslate`, 60, `CANNOT_TRANSLATE`, `CANNOT_TRANSLATE`,
     `The exact reply that makes the description fall back to English`);
-n(`describe`, `prepareModel`, 119, `prepareModel`,
+n(`describe`, `prepareModel`, 113, `prepareModel`,
     `({ service, limits, logging, signal, onStatus, model }) => ready`,
     `Resolve the model, load it, mark it ready and hand back the report and`
     + ` generate helpers of the call, or return its error or wrapped abort`);
@@ -674,21 +682,21 @@ n(`describe`, `imageReplyTokens`, 40, `imageReplyTokens`, `128`,
     `Default reply budget of one description, overridable by limits`);
 n(`describe`, `imageTranslateTokens`, 42, `imageTranslateTokens`, `256`,
     `Translation reply budget, twice the description budget`);
-n(`describe`, `tagReplyTokens`, 54, `tagReplyTokens`, `128`,
+n(`describe`, `tagReplyTokens`, 56, `tagReplyTokens`, `128`,
     `Reply budget of one tag pass`);
-n(`describe`, `tagTranslateTokens`, 56, `tagTranslateTokens`, `256`,
+n(`describe`, `tagTranslateTokens`, 58, `tagTranslateTokens`, `256`,
     `Reply budget of one tag translation`);
-n(`describe`, `needsTranslation`, 60, `needsTranslation`,
+n(`describe`, `needsTranslation`, 62, `needsTranslation`,
     `(language: string) => boolean`,
     `English tags skip the translation pass`);
-n(`describe`, `translateTagWords`, 102, `translateTagWords`,
+n(`describe`, `translateTagWords`, 96, `translateTagWords`,
     `(reply, tags, code) => void`,
     `Fill the target key of every tag from a numbered translation reply`);
-n(`describe`, `createTranslateTagsOn`, 368, `createTranslateTagsOn`,
+n(`describe`, `createTranslateTagsOn`, 395, `createTranslateTagsOn`,
     `(service: Runtime) => (input) => Promise<ImageTag[]>`,
     `Testable factory: load the text model, ask one numbered translation`
     + ` reply and fill the target key of every tag`);
-n(`describe`, `translateTags`, 589, `translateTags`,
+n(`describe`, `translateTags`, 618, `translateTags`,
     `(input: TranslateTagsInput) => Promise<ImageTag[]>`,
     `Translate stored tags into the target code, keep English on a refusal or`
     + ` a failed call, and record the translateTags estimate, bound to the`
@@ -772,28 +780,28 @@ n(`types`, `records`, 15, `records`,
     `One turn with optional images and audio, one catalog entry with a CPU or`
     + ` GPU artifact and its context or vision cap, budgets, a CPU thread cap`
     + ` and asset URLs`);
-n(`types`, `litert`, 504, `LitertAssets`, `script · wasm`,
+n(`types`, `litert`, 506, `LitertAssets`, `script · wasm`,
     `The LiteRT wasm glue and binary URLs emitted beside the bundle`);
-n(`types`, `gpu`, 512,
+n(`types`, `gpu`, 514,
     `GpuNavigator · GpuBuffer · GpuDevice · GpuWasm · GpuThrottleParams`,
     `gpu?.requestAdapter · mapAsync · createBuffer · destroy`,
     `The optional WebGPU entry point and the small surfaces the GPU throttle`
     + ` and the device release wrap, undefined in Node`);
-n(`types`, `mobile`, 564, `MobileNavigator`,
+n(`types`, `mobile`, 566, `MobileNavigator`,
     `userAgentData?.mobile · userAgent · maxTouchPoints`,
     `The narrow navigator view that tells a phone from a desktop`);
-n(`types`, `snapshots`, 271, `ChatStatusSnapshot`,
+n(`types`, `snapshots`, 273, `ChatStatusSnapshot`,
     `model · availability · status · backend · supportsImages`
     + ` · supportsAudio · ready · loading · requesting · phase · percent`
     + ` · error`,
     `Every lifecycle value the host renders, including the build that runs`);
-n(`types`, `input`, 294, `ChatInput · CancelChat`,
+n(`types`, `input`, 296, `ChatInput · CancelChat`,
     `(input: ChatInput) => CancelChat`,
     `The chat input and the cancel handle createChat returns`);
-n(`types`, `preload`, 318, `ChatPreloadInput`,
+n(`types`, `preload`, 320, `ChatPreloadInput`,
     `Pick<ChatInput, ChatPreloadField> & { signal?: AbortSignal }`,
     `The model preload subset a host may call before the first chat`);
-n(`types`, `describe`, 353,
+n(`types`, `describe`, 355,
     `EstimateEntry · EstimateReport · DescribeImageInput`
     + ` · DescriptionEnhancedInput · TranslateTagsInput`
     + ` · DescriptionEnhanced · ImageTag`,
@@ -803,69 +811,69 @@ n(`types`, `describe`, 353,
     + ` · translated · tags · nsfw`,
     `One estimate report, the three requests extending CallOptions and the`
     + ` translated description, tags and nsfw flag they produce`);
-n(`types`, `callOptions`, 339,
+n(`types`, `callOptions`, 341,
     `CallOptions`,
     `signal · limits · logging · onStatus · onEstimate`,
     `Options shared by every describe and tag request, extended by each input`);
-n(`types`, `storedTags`, 395,
+n(`types`, `storedTags`, 397,
     `TranslateTagsInput`,
     `tags · targetLanguage · targetCode · model · signal · limits · logging`
     + ` · onStatus · onEstimate · onSpeed · onText`,
     `Stored gallery tags to translate into the target code`);
-n(`types`, `deprecated`, 431,
+n(`types`, `deprecated`, 423,
     `ImageDescription · DescribeImagesInput · DescribeTranslatedInput`,
     `descriptionEN · description · durationMs · targetLanguage · images`
     + ` · descriptions · currentIndex · onSpeed · onText · additionalRules`,
     `Deprecated batch result and request shapes until November 2027`);
-n(`types`, `call`, 570, `ChatState · ActiveCall · Runtime`,
+n(`types`, `call`, 572, `ChatState · ActiveCall · Runtime`,
     `token · input · controller · cancelled · model · requesting · phase`
     + ` · percent · load · chat · unload · clear · error() · model()`,
     `One request state, one live call and the runtime it drives`);
-n(`types`, `load`, 599, `RuntimeLoadParams · RuntimeLoadWaiter`,
+n(`types`, `load`, 601, `RuntimeLoadParams · RuntimeLoadWaiter`,
     `model · limits · assets · logging · signal · onProgress`
     + ` · report · settle`,
     `One load request and one caller waiting on the load it joined`);
-n(`types`, `store`, 619, `StoredPart · StoredFilePart · StoredModel`
+n(`types`, `store`, 621, `StoredPart · StoredFilePart · StoredModel`
     + ` · StoredModelMeta · PartWriter · PartBackend · ResumePlan`
     + ` · StoreDownloadParams · ModelStore`,
     `size · total · etag · start · complete · file · signal`
     + ` · write · close · openPart · clean · stored · download · remove · purge`,
     `What the model file store keeps in its parts and metadata, where one`
     + ` response resumes, one download request and one engine store`);
-n(`types`, `params`, 751, `EngineChatParams · StartLlmParams`
+n(`types`, `params`, 753, `EngineChatParams · StartLlmParams`
     + ` · StreamReplyParams`,
     `messages · limits · reasoning · logging · onReason · onText · onSpeed`
     + ` · onPromptSpeed · promptTokens · signal · firstTimeoutMs`
     + ` · idleTimeoutMs · onStall`,
     `Per-call budgets, accumulated text, prompt and speed callbacks`);
-n(`types`, `timings`, 906, `EngineTimings · EngineChunk`,
+n(`types`, `timings`, 908, `EngineTimings · EngineChunk`,
     `prompt_per_second · prompt_n · choices`,
     `Prompt timings and deltas of one streamed chunk`);
-n(`types`, `progress`, 914, `EnginePromptProgress`,
+n(`types`, `progress`, 916, `EnginePromptProgress`,
     `total · processed · time_ms · n_prompt_tokens*`,
     `Prefill progress carried by one streamed chunk`);
-n(`types`, `runtimeContract`, 789, `LlmRuntime · LlmEngine`,
+n(`types`, `runtimeContract`, 791, `LlmRuntime · LlmEngine`,
     `startLLM({ model, limits, signal?, logging?, onProgress, assets? })`
     + ` · purge`,
     `The engine returns model, backend, contextSize, chat and unload, and can`
     + ` delete its whole cache`);
-n(`types`, `contentParts`, 814, `EngineContentPart`,
+n(`types`, `contentParts`, 816, `EngineContentPart`,
     `text | image | audio`,
     `One segment of a user turn before an engine maps it`);
-n(`types`, `messages`, 832, `EngineMessage`, `role + content`,
+n(`types`, `messages`, 834, `EngineMessage`, `role + content`,
     `One OpenAI-style turn, a user turn may carry media parts`);
-n(`types`, `litertRuntime`, 838, `LitertContentPart · LitertMessage`
+n(`types`, `litertRuntime`, 840, `LitertContentPart · LitertMessage`
     + ` · LitertEngine · LitertModule`,
     `text | image | audio · role + content + channels`,
     `The LiteRT content, turn, engine and module types, type only`);
-n(`types`, `litertParams`, 853, `LitertSettingsParams · LitertSession`
+n(`types`, `litertParams`, 855, `LitertSettingsParams · LitertSession`
     + ` · LitertChatParams · StreamLitertParams`,
     `model · limits · contextSize · source · mod · conversation? · sent`
     + ` · reasoning · maxTokens · engine · model · mod · params · messages`
     + ` · session`,
     `The engine settings, the reused conversation, one LiteRT chat call and`
     + ` one stream over it`);
-n(`types`, `imageSize`, 975, `ImageSize`, `width · height`,
+n(`types`, `imageSize`, 977, `ImageSize`, `width · height`,
     `Pixel size of one image sent to an engine`);
 
 // model runtime
@@ -919,7 +927,7 @@ n(`llm`, `runtime`, 360, `runtime`, `createRuntime()`,
     `The process-wide loaded models`);
 
 // model catalog
-n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[6]`,
+n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[7]`,
     `qwen3_vl_2b on the CPU, the qwen3_vl_2b_instruct describer with its`
     + ` Q8_0 mmproj, the text-only gemma4_e2b_qat`
     + ` on the CPU, gemma4_e2b_web on WebGPU, and qwen3_5_2b and`
@@ -929,42 +937,42 @@ n(`models`, `defaultModel`, 10, `defaultModel`,
     `The device default probed once per session, shared by every caller`);
 n(`models`, `gpuProbeTimeout`, 14, `gpuProbeTimeout`, `1500`,
     `Milliseconds a WebGPU adapter probe may hang before the CPU wins`);
-n(`models`, `snapshots`, 97, `size`,
+n(`models`, `snapshots`, 112, `size`,
     `cpuContextWindow`,
     `8k context on the CPU engine, the desktop default`);
-n(`models`, `mobileWindow`, 99, `size`,
+n(`models`, `mobileWindow`, 114, `size`,
     `mobileCpuContextWindow`,
     `4k context on a phone, the smaller cache keeps the tab alive`);
-n(`models`, `litertWindow`, 101, `size`,
+n(`models`, `litertWindow`, 116, `size`,
     `litertContextWindow`,
     `32k context on the desktop GPU engine, the wasm heap holds the model`);
-n(`models`, `mobileLitertWindow`, 103, `size`,
+n(`models`, `mobileLitertWindow`, 118, `size`,
     `mobileLitertContextWindow`,
     `16k context on a phone, half the desktop GPU cache`);
-n(`models`, `mobileDevice`, 105, `mobileDevice`,
+n(`models`, `mobileDevice`, 120, `mobileDevice`,
     `(nav?) => boolean`,
     `Client hints first, then the user agent, a touch Mac counts as iPad`);
-n(`models`, `contextWindow`, 117, `contextWindow`,
+n(`models`, `contextWindow`, 132, `contextWindow`,
     `(model) => number`,
     `The CPU or LiteRT window of one entry, capped by its artifact`
     + ` context and smaller on a phone`);
-n(`models`, `findLlmModel`, 132, `findLlmModel`,
+n(`models`, `findLlmModel`, 147, `findLlmModel`,
     `(id?) => ChatModel | undefined`,
     `Catalog lookup with deprecated aliases`);
-n(`models`, `gpuAdapter`, 150, `gpuAdapter`,
+n(`models`, `gpuAdapter`, 170, `gpuAdapter`,
     `() => Promise<boolean>`,
     `True when a hardware WebGPU adapter arrives in time, false in Node`);
-n(`models`, `defaultLlmModel`, 170, `defaultLlmModel`,
+n(`models`, `defaultLlmModel`, 190, `defaultLlmModel`,
     `() => Promise<ChatModelId | undefined>`,
     `The Gemma build when an adapter exists, else the CPU model, memoized`);
-n(`models`, `resolveLlmModel`, 178, `resolveLlmModel`,
+n(`models`, `resolveLlmModel`, 198, `resolveLlmModel`,
     `(id?) => Promise<ChatModel | undefined>`,
     `The requested model, or the device default`);
-n(`models`, `supportsImages`, 181, `supportsImages`,
+n(`models`, `supportsImages`, 201, `supportsImages`,
     `(model) => boolean`,
     `The CPU projector or the LiteRT file of that catalog entry decides`
     + ` vision`);
-n(`models`, `supportsAudio`, 184, `supportsAudio`,
+n(`models`, `supportsAudio`, 204, `supportsAudio`,
     `(model) => boolean`,
     `The projector audio flag or the LiteRT file of that catalog entry`
     + ` decides audio`);
@@ -985,69 +993,69 @@ n(`engine`, `fitBudget`, 38, `contextReserveTokens · minReplyTokens`,
 n(`engine`, `fitPrompt`, 62, `fitPrompt`,
     `(messages, budgetTokens, imageTokens) => EngineMessage[]`,
     `Drop oldest turn pairs until the prompt fits its token budget`);
-n(`engine`, `fitContext`, 77, `fitContext`,
+n(`engine`, `fitContext`, 82, `fitContext`,
     `({ model, limits, messages, reasoning }) => { messages, maxTokens }`,
     `Fit the prompt and cap the reply to the model context window`);
-n(`engine`, `budgetLimit`, 112, `budgetLimit`,
+n(`engine`, `budgetLimit`, 117, `budgetLimit`,
     `(value, fallback, min) => number`,
     `Finite values at or above the floor are floored, anything else falls back`);
-n(`engine`, `resolveLimits`, 121, `resolveLlmLimits`, `(partial?, gpu?) => LlmLimits`,
+n(`engine`, `resolveLimits`, 126, `resolveLlmLimits`, `(partial?, gpu?) => LlmLimits`,
     `Clamp every budget and the 0.05 to 1 GPU share, then fill every default,`
     + ` 1200 reasoning on the GPU`);
-n(`engine`, `replyOptions`, 180, `replyOptions`,
+n(`engine`, `replyOptions`, 185, `replyOptions`,
     `(limits, reasoning, temperature?, maxTokens?) => object`,
     `One sampling config: stream, temperature 0.7, fitted or default budget`);
-n(`engine`, `modelUrl`, 195, `modelUrl`, `(repo, file) => string`,
+n(`engine`, `modelUrl`, 200, `modelUrl`, `(repo, file) => string`,
     `Resolve one model file on huggingface.co`);
-n(`engine`, `contentLength`, 198, `contentLength`, `(response) => number`,
+n(`engine`, `contentLength`, 203, `contentLength`, `(response) => number`,
     `Declared size of one download, zero when the host hides it`);
-n(`engine`, `hasPart`, 201, `hasPart`, `(messages, type) => boolean`,
+n(`engine`, `hasPart`, 206, `hasPart`, `(messages, type) => boolean`,
     `Whether any built turn carries an image or audio part`);
-n(`engine`, `hasImages`, 209, `hasImages`, `(messages) => boolean`,
+n(`engine`, `hasImages`, 214, `hasImages`, `(messages) => boolean`,
     `Whether any built turn carries an image part`);
-n(`engine`, `hasAudio`, 212, `hasAudio`, `(messages) => boolean`,
+n(`engine`, `hasAudio`, 217, `hasAudio`, `(messages) => boolean`,
     `Whether any built turn carries an audio part`);
-n(`engine`, `userContent`, 221, `userContent`, `(text, images, audio) => content`,
+n(`engine`, `userContent`, 226, `userContent`, `(text, images, audio) => content`,
     `Text first, then each image, then each audio clip, or plain text`);
-n(`engine`, `contentParts`, 234, `contentParts`, `(content) => EngineContentPart[]`,
+n(`engine`, `contentParts`, 239, `contentParts`, `(content) => EngineContentPart[]`,
     `Flatten string or part content for a merge`);
-n(`engine`, `mergeContent`, 241, `mergeContent`, `(first, next) => content`,
+n(`engine`, `mergeContent`, 246, `mergeContent`, `(first, next) => content`,
     `Join same-role turns and collapse adjacent text parts`);
-n(`engine`, `buildMessages`, 260, `buildMessages`,
+n(`engine`, `buildMessages`, 265, `buildMessages`,
     `(messages, limits?) => EngineMessage[]`,
     `Keep text and media, cap images and audio newest first, fold system,`
     + ` drop leading assistant, merge same roles`);
-n(`engine`, `createThinkSplitter`, 328, `createThinkSplitter`,
+n(`engine`, `createThinkSplitter`, 333, `createThinkSplitter`,
     `(onReason, onText) => { feed, flush }`,
     `Separates inline reasoning markers from the visible reply`);
-n(`engine`, `findTag`, 346, `findTag`, `(data, tags) => { at, tag }`,
+n(`engine`, `findTag`, 342, `findTag`, `(data, tags) => { at, tag }`,
     `Earliest occurrence of any marker`);
-n(`engine`, `holdPartial`, 349, `holdPartial`, `(data, tags) => string`,
+n(`engine`, `holdPartial`, 354, `holdPartial`, `(data, tags) => string`,
     `Holds back the longest suffix that may still become a marker`);
 n(`engine`, `feed`, 362, `feed`, `(text) => void`,
     `Consume a chunk, switch on the current in-reason state`);
 n(`engine`, `flush`, 394, `flush`, `() => void`, `Emit whatever was held back`);
-n(`engine`, `stall`, 402, `firstReplyTimeout · firstVisionReplyTimeout`
+n(`engine`, `stall`, 407, `firstReplyTimeout · firstVisionReplyTimeout`
     + ` · idleReplyTimeout · promptSpeedTick`,
     `300000 desktop · 3000000 mobile · 840000 floor · 30000 idle · 500 live`,
     `First chunk budget per device, a vision floor over it, the silence`
     + ` between two chunks, and the live prompt tick`);
-n(`engine`, `stallError`, 411, `StallError`, `class Error`,
+n(`engine`, `stallError`, 416, `StallError`, `class Error`,
     `A stream that stopped producing chunks`);
-n(`engine`, `timeout`, 415, `withTimeout`, `(work, ms, message) => Promise`,
+n(`engine`, `timeout`, 420, `withTimeout`, `(work, ms, message) => Promise`,
     `Race one promise against a timeout`);
-n(`engine`, `close`, 433, `closeStream`, `(iterator) => void`,
+n(`engine`, `close`, 438, `closeStream`, `(iterator) => void`,
     `Read the pending abort rejection, then close the stream so a stopped`
     + ` engine keeps no unhandled promise`);
-n(`engine`, `logs`, 445, `logChatCall`, `(model, messages) => void`,
+n(`engine`, `logs`, 450, `logChatCall`, `(model, messages) => void`,
     `Message text and media data are censored, the caller checks the flag`);
-n(`engine`, `streamReply`, 461, `streamReply`, `(params) => Promise<string?>`,
+n(`engine`, `streamReply`, 466, `streamReply`, `(params) => Promise<string?>`,
     `Run the chunk loop, read inline or structured reasoning, collect reply`
     + ` and thought, measure the streamed token speed, stream prefill`
     + ` progress or estimate, stop a silent engine, log when enabled,`
     + ` honour stop`);
 
-n(`engine`, `runEngineChat`, 653, `runEngineChat`,
+n(`engine`, `runEngineChat`, 658, `runEngineChat`,
     `(model, params, start, stopped) => Promise<string?>`,
     `Build the prompt and media parts, fit it to the context window, log`
     + ` when enabled, pass both speed callbacks and stream one reply`);
@@ -1118,9 +1126,9 @@ n(`wllama`, `purge`, 589, `purge`, `() => Promise<void>`,
     `Delete the CPU store and clear the wllama cache manager`);
 
 // LiteRT relations
-n(`litert`, `litertEngine`, 659, `litertEngine`, `LlmEngine`,
+n(`litert`, `litertEngine`, 658, `litertEngine`, `LlmEngine`,
     `backend gpu, startLLM, cached, purge`);
-n(`litert`, `cache`, 44,
+n(`litert`, `cache`, 46,
     `cacheName · gpuShare · maxRestMs · store · backendConfig`,
     `litertlm-models · 0.5 · 500 · ModelStore · GPU executor settings`,
     `Cache Storage bucket, the default GPU share and rest cap, the resumable`
@@ -1136,7 +1144,7 @@ n(`litert`, `visibleText`, 83, `visibleText · restFor`,
     `Turn text without its inline reasoning channel, so a cached reply and`
     + ` a stored reply compare equal, and the rest owed for one busy interval`
     + ` at the requested share`);
-n(`litert`, `gpuThrottle`, 75,
+n(`litert`, `gpuThrottle`, 77,
     `pacedDevices · activeShare · pacing · lastSync · throttledDevice`
     + ` · paceGpu · startPacing · stopPacing`,
     `WeakSet · number · boolean · number · ({ device, pace }) => GpuDevice`
@@ -1151,30 +1159,30 @@ n(`litert`, `cacheOpen`, 151, `cacheOpen`, `() => Promise<Cache | undefined>`,
     `Open the model cache, absent in Node and on an insecure origin`);
 n(`litert`, `modelCached`, 158, `modelCached`, `(model) => Promise<boolean>`,
     `Whether the model file is complete in the store or in Cache Storage`);
-n(`litert`, `downloads`, 170, `downloads`, `Map<string, Promise<void>>`,
+n(`litert`, `downloads`, 175, `downloads`, `Map<string, Promise<void>>`,
     `Every model file download in flight, shared by every caller`);
-n(`litert`, `countStream`, 172, `countStream`,
+n(`litert`, `countStream`, 177, `countStream`,
     `(body, total, onProgress) => stream`,
     `Report download progress while the file streams to the cache`);
-n(`litert`, `cacheModel`, 187, `cacheModel`, `(url, cache, signal, onProgress)`,
+n(`litert`, `cacheModel`, 192, `cacheModel`, `(url, cache, signal, onProgress)`,
     `Fallback for a host without a file store, Cache Storage holds the file`);
-n(`litert`, `fetchModel`, 216, `fetchModel`, `(url, signal, onProgress) => stream`,
+n(`litert`, `fetchModel`, 221, `fetchModel`, `(url, signal, onProgress) => stream`,
     `Network stream for a host without a cache or a store`);
-n(`litert`, `toLitertMessages`, 227, `toLitertMessages`,
+n(`litert`, `toLitertMessages`, 232, `toLitertMessages`,
     `(messages, keepMedia?) => Promise<LitertMessage[]>`,
     `Map built turns to LiteRT turns, history media becomes text notes`);
-n(`litert`, `sameMessage`, 258, `sameMessage`, `(first, next) => boolean`,
+n(`litert`, `sameMessage`, 263, `sameMessage`, `(first, next) => boolean`,
     `Same role, visible text and file kind, so a re-encoded file and a`
     + ` channel-wrapped reply still continue the conversation`);
-n(`litert`, `history`, 284, `continuesHistory`, `(sent, history) => boolean`,
+n(`litert`, `history`, 289, `continuesHistory`, `(sent, history) => boolean`,
     `Whether the live conversation already holds the incoming turns`);
-n(`litert`, `streamLitert`, 304, `streamLitert`,
+n(`litert`, `streamLitert`, 309, `streamLitert`,
     `(engine, mod, params, messages, session) => AsyncGenerator<EngineChunk>`,
     `Reuse one conversation, stream content and thought channels, cancel`
     + ` through the abort signal, treat a cancelled read as the end of the`
     + ` stream, start the GPU rest at the reply share after the first chunk,`
     + ` drop a turn that cannot continue`);
-n(`litert`, `chat`, 430, `chatOn`, `(engine, model, mod, params, session)`,
+n(`litert`, `chat`, 441, `chatOn`, `(engine, model, mod, params, session)`,
     `Follow the logging flag, reject unsupported images or audio, then stream`
     + ` through the shared reply loop`);
 n(`litert`, `settings`, 496, `litertSettings`,
@@ -1182,7 +1190,7 @@ n(`litert`, `settings`, 496, `litertSettings`,
     `Build the engine settings from the catalog file, with the requested`
     + ` context window, the model or default vision budget and the CPU`
     + ` audio backend only when that file has them`);
-n(`litert`, `startLLM`, 528, `startLLM`, `(params) => Promise<LlmRuntime>`,
+n(`litert`, `startLLM`, 527, `startLLM`, `(params) => Promise<LlmRuntime>`,
     `Route the wasm output through the logging flag, load wasm and module,`
     + ` pick the desktop or phone context window, wrap the WebGPU device`
     + ` for the GPU rest, read the stored file or`
@@ -1195,7 +1203,7 @@ n(`litert`, `unload`, 649, `runtime.unload`, `() => Promise<void>`,
     `Delete the open conversation and the wasm engine, then destroy the`
     + ` WebGPU device and unload the wasm once the last engine is gone,`
     + ` keeping the cache`);
-n(`litert`, `purge`, 663, `purge`, `() => Promise<void>`,
+n(`litert`, `purge`, 662, `purge`, `() => Promise<void>`,
     `Delete every stored model file and the whole Cache Storage bucket`);
 n(`litertLoader`, `loadLitert`, 3, `loadLitert`,
     `() => Promise<typeof import('@litert-lm/core')>`,
@@ -1375,23 +1383,23 @@ n(`harness`, `test`, 161, `test`, `(name, run) => Promise<void>`,
 n(`harness`, `assertions`, 170, `assertions`,
     `assert · assertEqual · deferred · waitFor`,
     `Small synchronous checks and short timing gates`);
-n(`harness`, `modelOf`, 192, `modelOf`, `(id) => ChatModel`,
+n(`harness`, `modelOf`, 194, `modelOf`, `(id) => ChatModel`,
     `Catalog lookup or a failed test`);
-n(`harness`, `runtimeWith`, 198, `runtimeWith`, `(options?) => fake runtime`,
+n(`harness`, `runtimeWith`, 200, `runtimeWith`, `(options?) => fake runtime`,
     `Fake CPU or GPU engine plus createRuntime`);
-n(`harness`, `chatWith`, 211, `chatWith`, `(options?) => fake chat`,
+n(`harness`, `chatWith`, 213, `chatWith`, `(options?) => fake chat`,
     `runtimeWith plus createChatOn`);
-n(`harness`, `streamOf`, 220, `streamOf`, `(...chunks) => AsyncIterable`,
+n(`harness`, `streamOf`, 222, `streamOf`, `(...chunks) => AsyncIterable`,
     `One scripted engine stream`);
-n(`harness`, `withGpu`, 296, `withGpu`,
+n(`harness`, `withGpu`, 298, `withGpu`,
     `(run, adapter?) => Promise<void>`,
     `Stub or remove the WebGPU adapter for one description test`);
 n(`vfixtures`, `createFakeEngine`, 4, `createFakeEngine`, `(options?) => fake`,
     `Controllable engine: cached, gates, failure flags, call log`);
-n(`harness`, `definitions`, 322, `definitions`, `115 deferred cases`,
+n(`harness`, `definitions`, 324, `definitions`, `118 deferred cases`,
     `exports, limits, prompt, media, stream, runtime, preload, describe, chat,`
     + ` speed, threads, square`);
-n(`harness`, `main`, 5645, `main`, `() => Promise<void>`,
+n(`harness`, `main`, 5777, `main`, `() => Promise<void>`,
     `Runs definitions, logs TESTS_RESULT, never appends a second #results`);
 n(`vnode`, `main`, 40, `main`, `() => Promise<void>`,
     `Requires both node entries, proves createChat, preloadModel,`
@@ -1414,6 +1422,10 @@ n(`vswitch`, `run`, 152, `run`, `() => Promise<void>`,
 n(`vswitchrun`, `main`, 177, `main`, `() => Promise<void>`,
     `Serve the switch bundle and the weights, spawn headless Chromium and`
     + ` collect the report over CDP`);
+n(`vvision`, `run`, 75, `run`, `() => Promise<void>`,
+    `Load Qwen2-VL, describe the NSFW fixture, tag it, and run one image chat`);
+n(`vvisionrun`, `main`, 182, `main`, `() => Promise<void>`,
+    `Serve the vision bundle, weights and fixture, then drive headless Chromium`);
 n(`vswitchcfg`, `bundle`, 5, `bundle switch check`, `module.exports`,
     `Bundle test/switch.ts with both real engines and their wasm assets`);
 n(`instruct`, `serve`, 1, `llama_setup.sh`, `bash script`,
@@ -1528,6 +1540,7 @@ e(`deprecated.createDescribeTranslatedOn`, `types.deprecated`, `type`);
 e(`entry.exports`, `describe.describeImage`, `type`);
 e(`entry.exports`, `describe.descriptionEnhanced`, `type`);
 e(`entry.exports`, `describe.translateTags`, `type`);
+e(`entry.exports`, `describe.describeGpuModelId`, `type`);
 e(`entry.exports`, `describe.imageReplyTokens`, `type`);
 e(`host.describe`, `describe.createDescribeImageOn`, `type`);
 e(`host.enhance`, `describe.createDescriptionEnhancedOn`, `type`);
@@ -1568,6 +1581,8 @@ e(`describe.createDescribeImageOn`, `log.log`, `call`);
 e(`describe.createDescribeImageOn`, `prompts.imageSystem`, `call`);
 e(`describe.createDescribeImageOn`, `prompts.imageNote`, `call`);
 e(`describe.createDescribeImageOn`, `describe.describeModelId`, `call`);
+e(`describe.createDescribeImageOn`, `describe.describeGpuModelId`, `call`);
+e(`describe.createDescribeImageOn`, `models.gpuAdapter`, `call`);
 e(`describe.createDescribeImageOn`, `describe.imageVisionTokens`, `call`);
 e(`describe.createDescribeImageOn`, `describe.imageReplyTokens`, `call`);
 e(`describe.createDescribeImageOn`, `describe.imageRepeatPenalty`, `call`);

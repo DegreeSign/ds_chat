@@ -507,9 +507,8 @@ const
             model: source,
             mainExecutorSettings: {
                 maxNumTokens: contextSize,
-                ...(litert?.vision
-                    ? { maxNumImages: Math.max(1, limits.maxImages) }
-                    : {}),
+                // fast_vlm keeps one image
+                ...(litert?.vision ? { maxNumImages: 1 } : {}),
                 backendConfig,
             },
             // one small signature

@@ -21,7 +21,7 @@ let
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.4.1`,
+    VERSION = `2.5.0`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
     MODEL_KEY = `ds_chat_demo_models`,
@@ -35,6 +35,7 @@ const
         [`minicpm5-2b`]: `MiniCPM5 2B`,
         [`gemma4-e2b-web`]: `Gemma 4 E2B web`,
         [`gemma4-e2b-qat`]: `Gemma 4 E2B QAT`,
+        [`qwen2-vl-2b-web`]: `Qwen2-VL 2B web`,
         [`qwen3-vl-2b`]: `Qwen3-VL 2B`,
         [`qwen3-vl-2b-instruct`]: `Qwen3-VL 2B Instruct`,
     },
@@ -42,6 +43,7 @@ const
         `qwen3.5-2b`,
         `minicpm5-2b`,
         `gemma4-e2b-web`,
+        `qwen2-vl-2b-web`,
         `qwen3-vl-2b`,
         `qwen3-vl-2b-instruct`,
         `gemma4-e2b-qat`,
@@ -52,6 +54,7 @@ const
         [`minicpm5-2b`]: `fast`,
         [`gemma4-e2b-web`]: `fast`,
         [`gemma4-e2b-qat`]: `slow`,
+        [`qwen2-vl-2b-web`]: `steady`,
         [`qwen3-vl-2b`]: `slow`,
         [`qwen3-vl-2b-instruct`]: `steady`,
     },
@@ -60,6 +63,7 @@ const
         [`minicpm5-2b`]: `GPU`,
         [`gemma4-e2b-web`]: `GPU`,
         [`gemma4-e2b-qat`]: `CPU`,
+        [`qwen2-vl-2b-web`]: `GPU`,
         [`qwen3-vl-2b`]: `CPU`,
         [`qwen3-vl-2b-instruct`]: `CPU`,
     },

@@ -7,6 +7,8 @@ imageReplyTokens = 128,
 imageTranslateTokens: number, 
 /** Describer model, Q4 CPU build */
 describeModelId = ChatModelId.qwen3_vl_2b_instruct, 
+/** Describer model, GPU vision build */
+describeGpuModelId = ChatModelId.qwen2_vl_2b_web, 
 /** Build image description over one runtime */
 createDescribeImageOn: (service: Runtime) => (input: DescribeImageInput) => Promise<string>, 
 /** Build tag translation over one runtime */
@@ -19,4 +21,4 @@ describeImage: (input: DescribeImageInput) => Promise<string>,
 descriptionEnhanced: (input: DescriptionEnhancedInput) => Promise<DescriptionEnhanced>, 
 /** Translate stored tags */
 translateTags: (input: TranslateTagsInput) => Promise<ImageTag[]>;
-export { createDescribeImageOn, createDescriptionEnhancedOn, createTranslateTagsOn, describeImage, describeModelId, descriptionEnhanced, imageReplyTokens, imageTranslateTokens, translateTags, };
+export { createDescribeImageOn, createDescriptionEnhancedOn, createTranslateTagsOn, describeGpuModelId, describeImage, describeModelId, descriptionEnhanced, imageReplyTokens, imageTranslateTokens, translateTags, };

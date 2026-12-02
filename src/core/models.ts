@@ -43,6 +43,21 @@ const
             },
         },
         {
+            // GPU vision build
+            id: ChatModelId.qwen2_vl_2b_web,
+            reasoning: false,
+            litert: {
+                repo: `litert-community/Qwen2-VL-2B`,
+                file: `Qwen2-VL-2B.litertlm`,
+                revision: `57b41daa917a05eab9466dc106dc8b6d76555677`,
+                context: 4096,
+                visionTokens: 576,
+                imageSize: { width: 672, height: 672 },
+                vision: true,
+                audio: false,
+            },
+        },
+        {
             // text-only CPU QAT build
             id: ChatModelId.gemma4_e2b_qat,
             reasoning: true,

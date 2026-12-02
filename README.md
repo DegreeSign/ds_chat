@@ -126,6 +126,7 @@ describeImage(input: DescribeImageInput): Promise<string>
 descriptionEnhanced(input: DescriptionEnhancedInput): Promise<DescriptionEnhanced>
 translateTags(input: TranslateTagsInput): Promise<ImageTag[]>
 describeModelId: ChatModelId
+describeGpuModelId: ChatModelId
 imageReplyTokens: number
 gpuAdapter(): Promise<boolean>
 clearModelCache(): Promise<void>
@@ -181,15 +182,18 @@ success, or an `error` with `availability: ChatStatus.offline` on failure.
 describeImage(input: DescribeImageInput): Promise<string>
 ```
 
-Describe one image in English with `qwen3_vl_2b_instruct`, the Q4_K_M build of
-Unsloth Qwen3-VL 2B Instruct. The describer replaces euphemisms with specific
-terms, names visible organs and limbs for living things, and prioritizes
-unusual details. It must never lie, use vague referrals, prefer a
-general term over a precise one, or repeat the request.
+Describe one image in English with `qwen2_vl_2b_web` on WebGPU or
+`qwen3_vl_2b_instruct` on the CPU. The CPU build is the Q4_K_M build of Unsloth
+Qwen3-VL 2B Instruct; the GPU build is the int4 LiteRT-LM Qwen2-VL 2B. When a
+GPU load or image turn fails, the describer falls back to the CPU model. The
+describer
+replaces euphemisms with specific terms, names visible organs and limbs for
+living things, and prioritizes unusual details. It must never lie, use vague
+referrals, prefer a general term over a precise one, or repeat the request.
 `systemRulesOverride` replaces the default system message. The call uses the
 `imageReplyTokens` budget of 128 tokens unless `limits.maxReplyTokens`
-overrides it, requests 192 vision tokens for its resize, and samples at
-temperature 0.1.
+overrides it, requests 192 vision tokens on the CPU or 576 on the GPU, and
+samples at temperature 0.1.
 
 `DescribeImageInput` extends `CallOptions`:
 
@@ -351,6 +355,7 @@ passes `logging: true`.
 | ------------- | ---- | --------- | ------ | ----- | --- | ------ | ----- |
 | `qwen3_vl_2b` | Qwen3-VL 2B | Yes | Yes | No | Yes | No | Slow |
 | `qwen3_vl_2b_instruct` | Qwen3-VL 2B Instruct | No | Yes | No | Yes | No | Steady |
+| `qwen2_vl_2b_web` | Qwen2-VL 2B web | No | Yes | No | No | Yes | Steady |
 | `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No | Slow |
 | `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes | Fast |
 | `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes | Steady |
@@ -365,8 +370,13 @@ engine uses the smaller of that cap and the device window.
 model, about 1.5 GB in total, and a 4096 token context on a phone or 8192 on a
 desktop. Its projector shares the text thread budget, so image turns wait.
 
-`qwen3_vl_2b_instruct` is the Unsloth Q4_K_M build that `describeImage` loads,
-with the same Q8_0 projector and no reasoning pass.
+`qwen3_vl_2b_instruct` is the Unsloth Q4_K_M build that `describeImage` loads
+on the CPU, with the same Q8_0 projector and no reasoning pass.
+
+`qwen2_vl_2b_web` is the 1.8 GB int4 LiteRT-LM Qwen2-VL build that
+`describeImage` loads on WebGPU, with a 672x672 image, 576 vision tokens and a
+4096 token context. The vision encoder and decoder run on the GPU. It is
+text-and-image only and has no audio encoder.
 
 `gemma4_e2b_qat` is the Unsloth QAT build in `UD-Q4_K_XL` GGUF form, text-only
 and 2.6 GB. It is the CPU companion to the Gemma 4 WebGPU builds; a host that
@@ -548,7 +558,9 @@ enums are `ChatModelId`, `LlmRole`, `ChatStatus`, `LlmStatus`, `LlmBackend`,
 `yarn test:instruct` starts a local llama.cpp server with the Qwen3-VL 2B
 Instruct Q4_K_M build on `127.0.0.1:8080`, CPU only, caching the weights outside
 the repository. `yarn test:images` runs the browser suite against it, and the
-fake-engine harness needs no server. `yarn verify:node` checks the Node entry.
+fake-engine harness needs no server. `yarn test:vision` runs the real Qwen2-VL
+WebGPU describer against the NSFW fixture in `build/test` and checks its
+description, nsfw tag and chat turn. `yarn verify:node` checks the Node entry.
 
 ## Architecture
 
@@ -581,9 +593,10 @@ bundled, so a host imports no engine and wires no peer dependency.
 ### Which model should I pick?
 
 Qwen3-VL 2B supports reasoning and images on the CPU, and runs on any browser
-with WebAssembly, though it is slow. Gemma 4 E2B supports reasoning on WebGPU
-and is fast, with a larger download and a slower first compile. Its CPU QAT
-companion is slow. MiniCPM5 2B is also fast, and Qwen3.5 2B is steady.
+with WebAssembly, though it is slow. Qwen2-VL 2B is the WebGPU vision choice,
+with image and text turns at about 1.8 GB. Gemma 4 E2B supports reasoning on
+WebGPU and is fast, with a larger download and a slower first compile. Its CPU
+QAT companion is slow. MiniCPM5 2B is also fast, and Qwen3.5 2B is steady.
 
 ## Licensing
 

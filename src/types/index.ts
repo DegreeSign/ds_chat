@@ -236,6 +236,8 @@ interface ChatModel {
         context?: number,
         /** Vision tokens per image */
         visionTokens?: number,
+        /** GPU image resize */
+        imageSize?: ImageSize,
         /** Whether the build accepts images */
         vision: boolean,
         /** Whether the build accepts audio */

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+
+- Add `qwen2_vl_2b_web`, WebGPU vision model.
+- Add `ChatModel.litert.imageSize`, GPU resize size.
+- Add `describeGpuModelId`, GPU describer model id.
+
 ## 2.3.0
 
 - Remove `qwen3_vl_2b_instruct_q3`

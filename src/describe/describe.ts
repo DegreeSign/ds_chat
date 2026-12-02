@@ -1,4 +1,4 @@
-import { findLlmModel, resolveLlmModel } from '../core/models';
+import { findLlmModel, gpuAdapter, resolveLlmModel } from '../core/models';
 import { statusSnapshot } from '../chat/chat';
 import { runtime } from '../chat/service';
 import { resolveLlmLimits } from '../engines/engine';
@@ -48,6 +48,8 @@ const
     imageVisionTokens = 192,
     /** Describer model, Q4 CPU build */
     describeModelId = ChatModelId.qwen3_vl_2b_instruct,
+    /** Describer model, GPU vision build */
+    describeGpuModelId = ChatModelId.qwen2_vl_2b_web,
     /** Tags kept per image */
     imageTags = 3,
     /** Reply budget of one tag pass */
@@ -287,24 +289,35 @@ const
             EstimateOperation.describe,
         ]));
         log(logging, `Describe image start`, input.image.length);
-        const ready = await prepareModel({
+        const request = {
             service,
             limits,
             logging,
             signal: input.signal,
             onStatus: input.onStatus,
-            model: describeModelId,
-        });
+        };
+        let
+            model = await gpuAdapter() ? describeGpuModelId : describeModelId,
+            ready = await prepareModel({ ...request, model });
+        // failed GPU keeps CPU
+        if (`error` in ready && model == describeGpuModelId
+            && !input.signal?.aborted) {
+            log(logging, `Describe GPU fallback`, ready.error);
+            model = describeModelId;
+            ready = await prepareModel({ ...request, model });
+        };
         if (`error` in ready) throw new Error(ready.error);
         if (`aborted` in ready) return ``;
         let
+            report = ready.report,
+            generate = ready.generate,
+            describer = ready.model,
             firstTextAt: number | undefined,
             text = ``;
         const
-            { report, generate, model: describer } = ready,
-            startedAt = Date.now();
-        try {
-            text = (await generate({
+            startedAt = Date.now(),
+            /** Generate one image description */
+            generateImage = async (): Promise<string> => (await generate({
                 model: describer.id,
                 messages: [{
                     role: LlmRole.system,
@@ -323,12 +336,34 @@ const
                     firstTextAt ??= Date.now();
                     input.onText?.(value);
                 },
-            }) || ``).trim();
+            }) || ``).trim(),
+            /** Retry on the CPU describer */
+            fallbackToCpu = async (): Promise<boolean> => {
+                if (describer.id != describeGpuModelId
+                    || input.signal?.aborted) return false;
+                log(logging, `Describe GPU image fallback`);
+                await service.unload(describer.id);
+                const cpu = await prepareModel({
+                    ...request,
+                    model: describeModelId,
+                });
+                if (`error` in cpu) throw new Error(cpu.error);
+                if (`aborted` in cpu) return false;
+                report = cpu.report;
+                generate = cpu.generate;
+                describer = cpu.model;
+                return true;
+            };
+        try {
+            text = await generateImage();
         } catch (error) {
             // stopped image stays silent
             if (input.signal?.aborted) return ``;
-            throw error;
+            if (!await fallbackToCpu()) throw error;
+            text = await generateImage();
         };
+        // empty GPU reply retries CPU
+        if (!text && await fallbackToCpu()) text = await generateImage();
         const endedAt = Date.now();
         log(logging, `Describe image done`, endedAt - startedAt, text);
         report(describer.id, {
@@ -586,6 +621,7 @@ export {
     createDescribeImageOn,
     createDescriptionEnhancedOn,
     createTranslateTagsOn,
+    describeGpuModelId,
     describeImage,
     describeModelId,
     descriptionEnhanced,

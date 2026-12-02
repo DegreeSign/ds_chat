@@ -663,14 +663,20 @@ const
         onStall,
     }: EngineRunParams): Promise<string | undefined> => {
         const
+            imageTokens = model.litert?.visionTokens ?? params.limits.imageTokens,
+            limits = imageTokens == params.limits.imageTokens
+                ? params.limits
+                : { ...params.limits, imageTokens },
             built = await resizeImages(
                 buildMessages(params.messages, params.limits),
-                model.litert ? gpuImageSize : undefined,
+                model.litert
+                    ? model.litert.imageSize ?? gpuImageSize
+                    : undefined,
                 params.limits.imageTokens,
             ),
             fitted = fitContext({
                 model,
-                limits: params.limits,
+                limits,
                 messages: built,
                 reasoning: params.reasoning,
             });
@@ -682,10 +688,7 @@ const
             onText: params.onText,
             onSpeed: params.onSpeed,
             onPromptSpeed: params.onPromptSpeed,
-            promptTokens: promptTokenEstimate(
-                fitted.messages,
-                params.limits.imageTokens,
-            ),
+            promptTokens: promptTokenEstimate(fitted.messages, imageTokens),
             start: () => start(fitted.messages, fitted.maxTokens),
             stopped,
             onStall,
