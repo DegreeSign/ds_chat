@@ -13,6 +13,14 @@ import type {
     StoreDownloadParams,
 } from '../types';
 
+/** Tagged file system failure */
+class StoreWriteError extends Error {
+    constructor(cause: unknown) {
+        super(`Model store failed`, { cause });
+        this.name = `StoreWriteError`;
+    }
+}
+
 let
     /** Whether no writable file system */
     unsupported = false;
@@ -22,7 +30,9 @@ const
     /** Bytes per committed part */
     partBytes = 8 * 1024 * 1024,
     /** Attempts with no new bytes */
-    maxStalls = 4,
+    maxStalls = 8,
+    /** Longest retry wait, ms */
+    retryCapMs = 5_000,
     /** Idle milliseconds before request restarts */
     idleTimeout = 30000,
     /** Failures of the file system */
@@ -34,6 +44,22 @@ const
         StoreFault.typeMismatch,
         StoreFault.security,
     ]),
+    /** Whether tagged store failure */
+    isStoreWriteError = (error: unknown): boolean =>
+        error instanceof StoreWriteError,
+    /** Tag file system failures */
+    storeWrite = async <T>(task: () => Promise<T>): Promise<T> => {
+        try {
+            return await task();
+        } catch (error) {
+            // keep known store faults
+            if (isStoreWriteError(error)
+                || (error instanceof DOMException
+                    && storeFaults.has(error.name as StoreFault)))
+                throw error;
+            throw new StoreWriteError(error);
+        };
+    },
     /** Shared downloads in flight */
     downloads = new Map<string, Promise<StoredModel | undefined>>(),
     /** URLs whose storage filled */
@@ -302,20 +328,32 @@ const
             };
         return {
             read: async () => await readStored(root, name),
-            openPart: async (start): Promise<PartWriter> => {
-                const
-                    handle = await (await model())
-                        .getFileHandle(partName(start), { create: true }),
-                    writable = await handle.createWritable?.();
-                if (!writable)
-                    throw new DOMException(`No writable`, StoreFault.notSupported);
-                return {
-                    write: async bytes => {
-                        await writable.write(bytes as Uint8Array<ArrayBuffer>);
-                    },
-                    close: async () => { await writable.close(); },
-                };
-            },
+            openPart: async (start): Promise<PartWriter> =>
+                await storeWrite(async () => {
+                    const
+                        handle = await (await model())
+                            .getFileHandle(partName(start), { create: true }),
+                        writable = await handle.createWritable?.();
+                    if (!writable)
+                        throw new DOMException(
+                            `No writable`,
+                            StoreFault.notSupported,
+                        );
+                    return {
+                        write: async bytes => {
+                            await storeWrite(async () => {
+                                await writable.write(
+                                    bytes as Uint8Array<ArrayBuffer>,
+                                );
+                            });
+                        },
+                        close: async () => {
+                            await storeWrite(async () => {
+                                await writable.close();
+                            });
+                        },
+                    };
+                }),
             clean: async () => {
                 const handle = await model().catch(() => undefined);
                 if (!handle) return;
@@ -343,23 +381,27 @@ const
             return {
                 write: async bytes => { chunks.push(bytes.slice()); },
                 close: async () => {
-                    await cache.put(
-                        `${cacheBase(url)}part-${start}`,
-                        new Response(new Blob(chunks), {
-                            headers: {
-                                'content-type': `application/octet-stream`,
-                            },
-                        }),
-                    );
+                    await storeWrite(async () => {
+                        await cache.put(
+                            `${cacheBase(url)}part-${start}`,
+                            new Response(new Blob(chunks), {
+                                headers: {
+                                    'content-type': `application/octet-stream`,
+                                },
+                            }),
+                        );
+                    });
                 },
             };
         },
         clean: async () => { },
         writeMeta: async meta => {
-            await cache.put(
-                `${cacheBase(url)}meta`,
-                new Response(JSON.stringify(meta)),
-            );
+            await storeWrite(async () => {
+                await cache.put(
+                    `${cacheBase(url)}meta`,
+                    new Response(JSON.stringify(meta)),
+                );
+            });
         },
         remove: async () => { await cacheRemove(cache, url); },
     }),
@@ -573,15 +615,17 @@ const
                 };
             } catch (error) {
                 if (signal?.aborted) throw new Error(`Cancelled`);
-                // file system failure keeps parts
+                // store failure keeps parts
+                if (isStoreWriteError(error)) throw error;
                 if (error instanceof DOMException
                     && storeFaults.has(error.name as StoreFault))
                     throw error;
-                // refused writable falls back to cache
-                if (error instanceof TypeError) throw error;
                 // next loop resumes committed parts
                 await new Promise(resolve =>
-                    setTimeout(resolve, 250 + stalls * 500));
+                    setTimeout(
+                        resolve,
+                        Math.min(retryCapMs, 250 * 2 ** stalls),
+                    ));
             } finally {
                 clearTimeout(idle);
                 signal?.removeEventListener(`abort`, leave);
@@ -658,8 +702,8 @@ const
                             quotaFaults.add(url);
                             throw error;
                         };
-                        // refused file system falls back
-                        if (isStoreError(error) || error instanceof TypeError) {
+                        // store failures fall back
+                        if (isStoreError(error) || isStoreWriteError(error)) {
                             const cache = await openCache(cacheName);
                             if (cache) {
                                 const root = await dir();

@@ -520,22 +520,22 @@ const e = (from, to, kind) => EDGES.push({ from, to, kind });
 const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
-f(`entry`, `entry`, `index.ts`, `src/index.ts`, 57);
-f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 123);
+f(`entry`, `entry`, `index.ts`, `src/index.ts`, 56);
+f(`enums`, `entry`, `enums.ts`, `src/types/enums.ts`, 121);
 f(`types`, `entry`, `types.ts`, `src/types/index.ts`, 1071);
 f(`chat`, `entry`, `chat.ts`, `src/chat/chat.ts`, 305);
-f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 631);
+f(`describe`, `entry`, `describe.ts`, `src/describe/describe.ts`, 601);
 f(`prompts`, `entry`, `prompts.ts`, `src/describe/prompts.ts`, 107);
 f(`estimate`, `entry`, `estimate.ts`, `src/describe/estimate.ts`, 55);
 f(`deprecated`, `entry`, `deprecated.ts`, `src/describe/deprecated.ts`, 155);
 f(`log`, `runtime`, `log.ts`, `src/core/log.ts`, 7);
 f(`llm`, `runtime`, `service.ts`, `src/chat/service.ts`, 362);
-f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 221);
+f(`models`, `runtime`, `models.ts`, `src/core/models.ts`, 206);
 f(`engine`, `engines`, `engine.ts`, `src/engines/engine.ts`, 715);
 f(`wllama`, `engines`, `wllama.ts`, `src/engines/wllama.ts`, 607);
 f(`threads`, `engines`, `threads.ts`, `src/engines/threads.ts`, 7);
 f(`litert`, `engines`, `litert.ts`, `src/engines/litert.ts`, 683);
-f(`store`, `engines`, `store.ts`, `src/engines/store.ts`, 713);
+f(`store`, `engines`, `store.ts`, `src/engines/store.ts`, 757);
 f(`images`, `engines`, `images.ts`, `src/engines/images.ts`, 179);
 f(`loader`, `engines`, `loader.js`, `src/engines/loader.js`, 6);
 f(`litertLoader`, `engines`, `litertLoader.js`,
@@ -550,7 +550,7 @@ f(`assetsNode`, `assets`, `node.js`, `src/assets/node.js`, 13);
 f(`assetsNodeEsm`, `assets`, `nodeEsm.js`, `src/assets/nodeEsm.js`, 16);
 f(`assetsNodePaths`, `assets`, `nodePaths.js`, `src/assets/nodePaths.js`, 17);
 f(`external`, `assets`, `model weights`, `huggingface.co`, 0, true);
-f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5790);
+f(`harness`, `test`, `harness.ts`, `test/harness.ts`, 5754);
 f(`live`, `test`, `live.cjs`, `test/live.cjs`, 556);
 f(`vfixtures`, `test`, `fixtures.js`, `test/fixtures.js`, 74);
 f(`vnode`, `test`, `node.cjs`, `test/node.cjs`, 224);
@@ -564,16 +564,12 @@ f(`vswitch`, `test`, `switch.ts`, `test/switch.ts`, 249);
 f(`vswitchrun`, `test`, `switch.cjs`, `test/switch.cjs`, 284);
 f(`vswitchcfg`, `test`, `webpack.switch.config.cjs`,
     `test/webpack.switch.config.cjs`, 74);
-f(`vvision`, `test`, `vision.ts`, `test/vision.ts`, 139);
-f(`vvisionrun`, `test`, `vision.cjs`, `test/vision.cjs`, 292);
-f(`vvisioncfg`, `test`, `webpack.vision.config.cjs`,
-    `test/webpack.vision.config.cjs`, 74);
 f(`vassets`, `test`, `assets.ts`, `test/assets.ts`, 16);
 f(`webpack`, `build`, `webpack.config.ts`, `webpack.config.ts`, 150);
 f(`scripts`, `build`, `banner-wllama.cjs`, `scripts/banner-wllama.cjs`, 19);
 f(`patchLitert`, `build`, `patch-litert.cjs`, `scripts/patch-litert.cjs`, 30);
 f(`patchWllama`, `build`, `patch-wllama.cjs`, `scripts/patch-wllama.cjs`, 64);
-f(`package`, `build`, `package.json`, `package.json`, 89);
+f(`package`, `build`, `package.json`, `package.json`, 88);
 f(`tsconfig`, `build`, `tsconfig.json`, `tsconfig.json`, 18);
 
 // host boundary
@@ -605,7 +601,7 @@ n(`host`, `cancel`, 0, `CancelChat`, `() => void`,
 n(`entry`, `exports`, 1, `public exports`,
     `createChat · preloadModel · describeImage · descriptionEnhanced`
     + ` · translateTags · describeImages · describeTranslated`
-    + ` · describeModelId · describeGpuModelId · imageReplyTokens`
+    + ` · describeModelId · imageReplyTokens`
     + ` · gpuAdapter · clearModelCache`
     + ` · builtinTools · 3 tools + 11 enums`,
     `Only chat, describe, model probe, cache and tool exports plus the public`
@@ -638,25 +634,25 @@ n(`chat`, `preloadModel`, 292, `preloadModel`,
     `Download and load a model before the first chat, bound to the singleton`);
 n(`chat`, `clearModelCache`, 294, `clearModelCache`, `() => Promise<void>`,
     `Release the loaded model and delete every cached model file`);
-n(`describe`, `describeImage`, 614, `describeImage`,
+n(`describe`, `describeImage`, 585, `describeImage`,
     `(input: DescribeImageInput) => Promise<string>`,
     `Describe one image in English, stream its text and speed, record its`
     + ` analysis and description estimates, bound to the singleton runtime`);
-n(`describe`, `descriptionEnhanced`, 616, `descriptionEnhanced`,
+n(`describe`, `descriptionEnhanced`, 587, `descriptionEnhanced`,
     `(input: DescriptionEnhancedInput) => Promise<DescriptionEnhanced>`,
     `Translate one English description and build its tags, tag translations`
     + ` and nsfw flag, bound to the singleton runtime`);
-n(`describe`, `createDescribeImageOn`, 277, `createDescribeImageOn`,
+n(`describe`, `createDescribeImageOn`, 275, `createDescribeImageOn`,
     `(service: Runtime) => (input) => Promise<string>`,
-    `Testable factory: pick the GPU describer or the CPU fallback, load it,`
-    + ` describe one image, time analysis and streaming, record both estimates`
-    + ` and report every model state through onStatus`);
-n(`describe`, `createDescriptionEnhancedOn`, 460, `createDescriptionEnhancedOn`,
+    `Testable factory: load the CPU describer, describe one image, time`
+    + ` analysis and streaming, record both estimates and report every model`
+    + ` state through onStatus`);
+n(`describe`, `createDescriptionEnhancedOn`, 431, `createDescriptionEnhancedOn`,
     `(service: Runtime) => (input) => Promise<DescriptionEnhanced>`,
     `Testable factory: translate the description, tag it with nsfw, then`
     + ` translate the tags through the shared tag translator, keeping English`
     + ` when a call fails and recording each stage estimate`);
-n(`describe`, `tagsOf`, 77, `tagsOf`, `(reply: string) => ImageTag[]`,
+n(`describe`, `tagsOf`, 75, `tagsOf`, `(reply: string) => ImageTag[]`,
     `Parse one tag reply, clean each word and keep three tags with nsfw`);
 n(`describe`, `imageVisionTokens`, 48, `imageVisionTokens`, `192`,
     `Vision token budget of one described image`);
@@ -667,14 +663,11 @@ n(`describe`, `imageTemperature`, 46, `imageTemperature`, `0.1`,
 n(`describe`, `describeModelId`, 50, `describeModelId`,
     `ChatModelId.qwen3_vl_2b_instruct`,
     `The Qwen3-VL 2B instruct Q4 describer used on the CPU`);
-n(`describe`, `describeGpuModelId`, 52, `describeGpuModelId`,
-    `ChatModelId.qwen2_vl_2b_web`,
-    `The Qwen2-VL 2B WebGPU describer used when a GPU exists`);
-n(`describe`, `imageTags`, 54, `imageTags`, `3`,
+n(`describe`, `imageTags`, 52, `imageTags`, `3`,
     `Tags kept for one image`);
-n(`describe`, `cannotTranslate`, 60, `CANNOT_TRANSLATE`, `CANNOT_TRANSLATE`,
+n(`describe`, `cannotTranslate`, 58, `CANNOT_TRANSLATE`, `CANNOT_TRANSLATE`,
     `The exact reply that makes the description fall back to English`);
-n(`describe`, `prepareModel`, 113, `prepareModel`,
+n(`describe`, `prepareModel`, 111, `prepareModel`,
     `({ service, limits, logging, signal, onStatus, model }) => ready`,
     `Resolve the model, load it, mark it ready and hand back the report and`
     + ` generate helpers of the call, or return its error or wrapped abort`);
@@ -682,21 +675,21 @@ n(`describe`, `imageReplyTokens`, 40, `imageReplyTokens`, `128`,
     `Default reply budget of one description, overridable by limits`);
 n(`describe`, `imageTranslateTokens`, 42, `imageTranslateTokens`, `256`,
     `Translation reply budget, twice the description budget`);
-n(`describe`, `tagReplyTokens`, 56, `tagReplyTokens`, `128`,
+n(`describe`, `tagReplyTokens`, 54, `tagReplyTokens`, `128`,
     `Reply budget of one tag pass`);
-n(`describe`, `tagTranslateTokens`, 58, `tagTranslateTokens`, `256`,
+n(`describe`, `tagTranslateTokens`, 56, `tagTranslateTokens`, `256`,
     `Reply budget of one tag translation`);
-n(`describe`, `needsTranslation`, 62, `needsTranslation`,
+n(`describe`, `needsTranslation`, 60, `needsTranslation`,
     `(language: string) => boolean`,
     `English tags skip the translation pass`);
-n(`describe`, `translateTagWords`, 96, `translateTagWords`,
+n(`describe`, `translateTagWords`, 94, `translateTagWords`,
     `(reply, tags, code) => void`,
     `Fill the target key of every tag from a numbered translation reply`);
-n(`describe`, `createTranslateTagsOn`, 395, `createTranslateTagsOn`,
+n(`describe`, `createTranslateTagsOn`, 366, `createTranslateTagsOn`,
     `(service: Runtime) => (input) => Promise<ImageTag[]>`,
     `Testable factory: load the text model, ask one numbered translation`
     + ` reply and fill the target key of every tag`);
-n(`describe`, `translateTags`, 618, `translateTags`,
+n(`describe`, `translateTags`, 589, `translateTags`,
     `(input: TranslateTagsInput) => Promise<ImageTag[]>`,
     `Translate stored tags into the target code, keep English on a refusal or`
     + ` a failed call, and record the translateTags estimate, bound to the`
@@ -706,7 +699,7 @@ n(`prompts`, `imageSystem`, 4, `imageSystem`, `string`,
 n(`prompts`, `imageNote`, 23, `imageNote`, `string`,
     `The one blunt concise paragraph request sent with every image`);
 n(`prompts`, `nsfwTag`, 30, `nsfwTag`, `nsfw`,
-    `The nsfw tag that flags suggestive content`);
+    `The nsfw tag that flags nsfw content`);
 n(`prompts`, `tagSystem`, 33, `tagSystem`, `(imageTags) => string`,
     `The gallery tagging system message and nsfw tag rule`);
 n(`prompts`, `tagTranslateSystem`, 55, `tagTranslateSystem`,
@@ -742,12 +735,12 @@ n(`deprecated`, `createDescribeTranslatedOn`, 95, `createDescribeTranslatedOn`,
 n(`deprecated`, `translateNeeded`, 17, `translateNeeded`,
     `(language: string) => boolean`,
     `English targets skip the translation pass`);
-n(`describe`, `report`, 136, `report`, `(model, state) => void`,
+n(`describe`, `report`, 128, `report`, `(model, state) => void`,
     `Publish one snapshot for the describer, enhancer or final state`);
-n(`describe`, `load`, 139, `load`, `(model) => Promise<string | undefined>`,
+n(`describe`, `load`, 131, `load`, `(model) => Promise<string | undefined>`,
     `Load one model, forward its progress, leave the wait on abort, log the`
     + ` load, report it ready and return its failure text`);
-n(`describe`, `generate`, 191, `generate`,
+n(`describe`, `generate`, 183, `generate`,
     `({ model, messages, stage, repeatPenalty?, temperature?, limits?,`
     + ` onSpeed?, onText? }) => Promise<string | undefined>`,
     `Run one reply, log its stage, duration, streamed deltas and text, forward`
@@ -927,7 +920,7 @@ n(`llm`, `runtime`, 360, `runtime`, `createRuntime()`,
     `The process-wide loaded models`);
 
 // model catalog
-n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[7]`,
+n(`models`, `llmModels`, 15, `llmModels`, `ChatModel[6]`,
     `qwen3_vl_2b on the CPU, the qwen3_vl_2b_instruct describer with its`
     + ` Q8_0 mmproj, the text-only gemma4_e2b_qat`
     + ` on the CPU, gemma4_e2b_web on WebGPU, and qwen3_5_2b and`
@@ -1396,10 +1389,10 @@ n(`harness`, `withGpu`, 298, `withGpu`,
     `Stub or remove the WebGPU adapter for one description test`);
 n(`vfixtures`, `createFakeEngine`, 4, `createFakeEngine`, `(options?) => fake`,
     `Controllable engine: cached, gates, failure flags, call log`);
-n(`harness`, `definitions`, 324, `definitions`, `118 deferred cases`,
+n(`harness`, `definitions`, 324, `definitions`, `117 deferred cases`,
     `exports, limits, prompt, media, stream, runtime, preload, describe, chat,`
     + ` speed, threads, square`);
-n(`harness`, `main`, 5777, `main`, `() => Promise<void>`,
+n(`harness`, `main`, 5741, `main`, `() => Promise<void>`,
     `Runs definitions, logs TESTS_RESULT, never appends a second #results`);
 n(`vnode`, `main`, 40, `main`, `() => Promise<void>`,
     `Requires both node entries, proves createChat, preloadModel,`
@@ -1422,10 +1415,6 @@ n(`vswitch`, `run`, 152, `run`, `() => Promise<void>`,
 n(`vswitchrun`, `main`, 177, `main`, `() => Promise<void>`,
     `Serve the switch bundle and the weights, spawn headless Chromium and`
     + ` collect the report over CDP`);
-n(`vvision`, `run`, 75, `run`, `() => Promise<void>`,
-    `Load Qwen2-VL, describe the NSFW fixture, tag it, and run one image chat`);
-n(`vvisionrun`, `main`, 182, `main`, `() => Promise<void>`,
-    `Serve the vision bundle, weights and fixture, then drive headless Chromium`);
 n(`vswitchcfg`, `bundle`, 5, `bundle switch check`, `module.exports`,
     `Bundle test/switch.ts with both real engines and their wasm assets`);
 n(`instruct`, `serve`, 1, `llama_setup.sh`, `bash script`,
@@ -1540,7 +1529,6 @@ e(`deprecated.createDescribeTranslatedOn`, `types.deprecated`, `type`);
 e(`entry.exports`, `describe.describeImage`, `type`);
 e(`entry.exports`, `describe.descriptionEnhanced`, `type`);
 e(`entry.exports`, `describe.translateTags`, `type`);
-e(`entry.exports`, `describe.describeGpuModelId`, `type`);
 e(`entry.exports`, `describe.imageReplyTokens`, `type`);
 e(`host.describe`, `describe.createDescribeImageOn`, `type`);
 e(`host.enhance`, `describe.createDescriptionEnhancedOn`, `type`);
@@ -1581,8 +1569,6 @@ e(`describe.createDescribeImageOn`, `log.log`, `call`);
 e(`describe.createDescribeImageOn`, `prompts.imageSystem`, `call`);
 e(`describe.createDescribeImageOn`, `prompts.imageNote`, `call`);
 e(`describe.createDescribeImageOn`, `describe.describeModelId`, `call`);
-e(`describe.createDescribeImageOn`, `describe.describeGpuModelId`, `call`);
-e(`describe.createDescribeImageOn`, `models.gpuAdapter`, `call`);
 e(`describe.createDescribeImageOn`, `describe.imageVisionTokens`, `call`);
 e(`describe.createDescribeImageOn`, `describe.imageReplyTokens`, `call`);
 e(`describe.createDescribeImageOn`, `describe.imageRepeatPenalty`, `call`);

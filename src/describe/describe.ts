@@ -1,4 +1,4 @@
-import { findLlmModel, gpuAdapter, resolveLlmModel } from '../core/models';
+import { findLlmModel, resolveLlmModel } from '../core/models';
 import { statusSnapshot } from '../chat/chat';
 import { runtime } from '../chat/service';
 import { resolveLlmLimits } from '../engines/engine';
@@ -8,7 +8,7 @@ import {
     imageNote,
     imageSystem,
     nsfwTag,
-    tagSystem,
+    tagPrompt,
     tagTranslateSystem,
     translatePreMessage,
     translatePrompt,
@@ -48,8 +48,6 @@ const
     imageVisionTokens = 192,
     /** Describer model, Q4 CPU build */
     describeModelId = ChatModelId.qwen3_vl_2b_instruct,
-    /** Describer model, GPU vision build */
-    describeGpuModelId = ChatModelId.qwen2_vl_2b_web,
     /** Tags kept per image */
     imageTags = 3,
     /** Reply budget of one tag pass */
@@ -296,22 +294,15 @@ const
             signal: input.signal,
             onStatus: input.onStatus,
         };
-        let
-            model = await gpuAdapter() ? describeGpuModelId : describeModelId,
-            ready = await prepareModel({ ...request, model });
-        // failed GPU keeps CPU
-        if (`error` in ready && model == describeGpuModelId
-            && !input.signal?.aborted) {
-            log(logging, `Describe GPU fallback`, ready.error);
-            model = describeModelId;
-            ready = await prepareModel({ ...request, model });
-        };
+        const ready = await prepareModel({
+            ...request,
+            model: describeModelId,
+        });
         if (`error` in ready) throw new Error(ready.error);
         if (`aborted` in ready) return ``;
+        const
+            { report, generate, model: describer } = ready;
         let
-            report = ready.report,
-            generate = ready.generate,
-            describer = ready.model,
             firstTextAt: number | undefined,
             text = ``;
         const
@@ -336,34 +327,14 @@ const
                     firstTextAt ??= Date.now();
                     input.onText?.(value);
                 },
-            }) || ``).trim(),
-            /** Retry on the CPU describer */
-            fallbackToCpu = async (): Promise<boolean> => {
-                if (describer.id != describeGpuModelId
-                    || input.signal?.aborted) return false;
-                log(logging, `Describe GPU image fallback`);
-                await service.unload(describer.id);
-                const cpu = await prepareModel({
-                    ...request,
-                    model: describeModelId,
-                });
-                if (`error` in cpu) throw new Error(cpu.error);
-                if (`aborted` in cpu) return false;
-                report = cpu.report;
-                generate = cpu.generate;
-                describer = cpu.model;
-                return true;
-            };
+            }) || ``).trim();
         try {
             text = await generateImage();
         } catch (error) {
             // stopped image stays silent
             if (input.signal?.aborted) return ``;
-            if (!await fallbackToCpu()) throw error;
-            text = await generateImage();
+            throw error;
         };
-        // empty GPU reply retries CPU
-        if (!text && await fallbackToCpu()) text = await generateImage();
         const endedAt = Date.now();
         log(logging, `Describe image done`, endedAt - startedAt, text);
         report(describer.id, {
@@ -559,7 +530,7 @@ const
                     model: textModel.id,
                     messages: [{
                         role: LlmRole.system,
-                        content: tagSystem(imageTags),
+                        content: tagPrompt(imageTags),
                     }, {
                         role: LlmRole.user,
                         content: descriptionEN,
@@ -580,7 +551,7 @@ const
                     operation: EstimateOperation.tags,
                     seconds: (Date.now() - startedAt) / 1000,
                 });
-                log(logging, `Enhance tags`, result.tags);
+                log(logging, `Enhanced tags`, tags);
             } catch (error) {
                 // failed tags keep flag unknown
                 log(logging, `Enhance tags failed`, error);
@@ -621,7 +592,6 @@ export {
     createDescribeImageOn,
     createDescriptionEnhancedOn,
     createTranslateTagsOn,
-    describeGpuModelId,
     describeImage,
     describeModelId,
     descriptionEnhanced,

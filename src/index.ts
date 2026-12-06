@@ -1,6 +1,5 @@
 export { clearModelCache, createChat, preloadModel } from './chat/chat';
 export {
-    describeGpuModelId,
     describeImage,
     describeModelId,
     descriptionEnhanced,

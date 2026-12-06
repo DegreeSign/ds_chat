@@ -10,8 +10,10 @@ import type {
 let defaultModel: Promise<ChatModelId | undefined> | undefined;
 
 const
-    /** WebGPU adapter probe timeout */
-    gpuProbeTimeout = 1500,
+    /** GPU adapter request timeout */
+    gpuProbeTimeout = 3000,
+    /** Gap before adapter retry */
+    gpuRetryDelay = 250,
     llmModels: ChatModel[] = [
         {
             id: ChatModelId.qwen3_vl_2b,
@@ -40,21 +42,6 @@ const
                     file: `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
                     revision: `52d6c8ffea26cc873ac5ad116f8631268d7eb503`,
                 },
-            },
-        },
-        {
-            // GPU vision build
-            id: ChatModelId.qwen2_vl_2b_web,
-            reasoning: false,
-            litert: {
-                repo: `litert-community/Qwen2-VL-2B`,
-                file: `Qwen2-VL-2B.litertlm`,
-                revision: `57b41daa917a05eab9466dc106dc8b6d76555677`,
-                context: 4096,
-                visionTokens: 576,
-                imageSize: { width: 672, height: 672 },
-                vision: true,
-                audio: false,
             },
         },
         {
@@ -166,6 +153,27 @@ const
     usableGpu = (adapter: GpuAdapter): boolean =>
         adapter.info?.isFallbackAdapter !== true
         && adapter.isFallbackAdapter !== true,
+    /** Adapter probe timeout marker */
+    gpuTimeout = Symbol(`gpu-timeout`),
+    /** Request adapter, retrying startup null */
+    requestGpuAdapter = async (
+        gpu: NonNullable<GpuNavigator[`gpu`]>,
+    ): Promise<GpuAdapter | null | undefined> => {
+        const
+            /** Request one adapter */
+            ask = (options?: {
+                powerPreference?: `low-power` | `high-performance`,
+            }) => gpu.requestAdapter(options).catch(() => null);
+        // hint can hide hardware
+        let adapter = await ask({ powerPreference: `high-performance` });
+        if (!adapter) adapter = await ask();
+        // early null precedes GPU start
+        if (!adapter) {
+            await new Promise(resolve => setTimeout(resolve, gpuRetryDelay));
+            adapter = await ask();
+        };
+        return adapter;
+    },
     /** Whether browser has WebGPU adapter */
     gpuAdapter = async (force = false): Promise<boolean> => {
         const gpu = typeof navigator == `undefined`
@@ -175,24 +183,27 @@ const
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
             const adapter = await Promise.race([
-                gpu.requestAdapter({
-                    powerPreference: `high-performance`,
+                requestGpuAdapter(gpu),
+                new Promise<typeof gpuTimeout>(resolve => {
+                    timer = setTimeout(
+                        () => resolve(gpuTimeout),
+                        gpuProbeTimeout,
+                    );
                 }),
-                new Promise<undefined>(resolve => {
-                    timer = setTimeout(() => resolve(undefined), gpuProbeTimeout);
-                }),
-            ]) as GpuAdapter | null | undefined;
+            ]) as GpuAdapter | null | undefined | typeof gpuTimeout;
+            // slow adapter still counts
+            if (adapter === gpuTimeout) return true;
             return !!adapter && (force || usableGpu(adapter));
         } catch { return false; }
         finally { if (timer) clearTimeout(timer); };
     },
     /** Default model, GPU when available */
     defaultLlmModel = async (): Promise<ChatModelId | undefined> => {
-        if (!defaultModel)
-            defaultModel = (async () => (await gpuAdapter()
-                ? ChatModelId.gemma4_e2b_web
-                : ChatModelId.qwen3_vl_2b))();
-        return await defaultModel;
+        if (defaultModel) return await defaultModel;
+        // only GPU stays cached
+        if (!await gpuAdapter()) return ChatModelId.qwen3_vl_2b;
+        defaultModel = Promise.resolve(ChatModelId.gemma4_e2b_web);
+        return ChatModelId.gemma4_e2b_web;
     },
     /** Resolve requested model or default */
     resolveLlmModel = async (id?: ChatModelId): Promise<ChatModel | undefined> =>

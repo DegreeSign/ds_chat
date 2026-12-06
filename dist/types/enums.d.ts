@@ -65,8 +65,6 @@ declare enum ChatModelId {
     qwen3_vl_2b = "qwen3-vl-2b",
     /** Qwen3-VL 2B Instruct, steady */
     qwen3_vl_2b_instruct = "qwen3-vl-2b-instruct",
-    /** Qwen2-VL 2B web, steady */
-    qwen2_vl_2b_web = "qwen2-vl-2b-web",
     /** Gemma 4 E2B QAT, slow */
     gemma4_e2b_qat = "gemma4-e2b-qat",
     /** Gemma 4 E2B web, fast */

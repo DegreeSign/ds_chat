@@ -1,5 +1,5 @@
 export { clearModelCache, createChat, preloadModel } from './chat/chat';
-export { describeGpuModelId, describeImage, describeModelId, descriptionEnhanced, imageReplyTokens, translateTags, } from './describe/describe';
+export { describeImage, describeModelId, descriptionEnhanced, imageReplyTokens, translateTags, } from './describe/describe';
 export { describeImages, describeTranslated } from './describe/deprecated';
 export { gpuAdapter } from './core/models';
 export { builtinTools, calculateTool, currencyTool, webSearchTool, } from './tools';

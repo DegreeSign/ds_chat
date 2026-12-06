@@ -528,10 +528,10 @@
                             </div>
                             <h3>GPU when it's there. CPU when it isn't.</h3>
                             <p>
-                                WebGPU runs the Gemma 4 E2B and Qwen2-VL
-                                builds. Without an adapter, the same call falls
-                                back to the CPU build. You never branch, detect
-                                or configure.
+                                WebGPU runs the Gemma 4 E2B text builds.
+                                Without an adapter, the same call falls back
+                                to the CPU build. Vision always runs on the
+                                CPU. You never branch, detect or configure.
                             </p>
                             <div class="tags">
                                 <span>WebGPU</span>
@@ -805,19 +805,19 @@
                         <p class="lead">
                             With no override, the package picks the GPU build
                             when WebGPU exists and the CPU build when it does
-                            not. Qwen2-VL 2B, Qwen3.5 2B and MiniCPM5 2B are
-                            also selectable in the demo above, where each
-                            entry shows its speed.
+                            not. Qwen3.5 2B and MiniCPM5 2B are also selectable
+                            in the demo above, where each entry shows its
+                            speed.
                         </p>
                     </div>
                     <div class="model-grid">
                         <article class="card model-card reveal">
                             <div class="model-top">
-                                <h3>Qwen3-VL / Qwen2-VL</h3>
-                                <span class="badge teal">CPU &amp; WebGPU &middot; vision</span>
+                                <h3>Qwen3-VL</h3>
+                                <span class="badge teal">CPU &middot; vision</span>
                             </div>
                             <p>
-                                The CPU default and the WebGPU vision build.
+                                The CPU default and the steady CPU describer.
                                 Vision travels with the model, so image turns
                                 work without a second download.
                             </p>
@@ -847,19 +847,11 @@
                                             <td>Steady</td>
                                             <td>Q4_K_M</td>
                                         </tr>
-                                        <tr>
-                                            <td><code>qwen2_vl_2b_web</code></td>
-                                            <td class="no">No</td>
-                                            <td class="yes">Yes</td>
-                                            <td>Steady</td>
-                                            <td>1.8 GB</td>
-                                        </tr>
                                     </tbody>
                                 </table>
                             </div>
                             <p class="fine">
-                                Qwen2-VL runs its vision encoder and decoder
-                                on WebGPU with a 4K context. Qwen3-VL uses a
+                                Vision always runs on the CPU. Qwen3-VL uses a
                                 4K token context on a phone, 8K on a desktop.
                                 The CPU projector shares the text thread
                                 budget.

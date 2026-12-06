@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0
+
+- Remove `qwen2_vl_2b_web`, WebGPU vision model.
+- Remove `describeGpuModelId`, GPU describer model id.
+
 ## 2.5.0
 
 - Add `qwen2_vl_2b_web`, WebGPU vision model.

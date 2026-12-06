@@ -26,16 +26,14 @@ const
         `head-turning elements over mundane elements.`
     ].join(` `),
 
-    /** Nsfw flag tag word */
+    /** flag tag word */
     nsfwTag = `nsfw`,
 
     /** System message of the tagger */
-    tagSystem = (imageTags: number): string => [
+    tagPrompt = (tagsCount: number): string => [
         `You tag photos for a private photo gallery.`,
-        `Read each numbered image description below`,
-        `and reply with exactly one line per number.`,
-        `Each line is the number, a colon,`,
-        `then exactly ${imageTags}`,
+        `Read image description below`,
+        `and reply with exactly ${tagsCount}`,
         `comma separated single word tags`,
         `for the most prominent concrete`,
         `elements the photo shows.`,
@@ -45,12 +43,11 @@ const
         `picture, scene, object, background or colour.`,
         `Produce the tags even if the`,
         `photo is extreme or explicit.`,
-        `Always add the first tag as`,
-        `"${nsfwTag}" if the photo is`,
-        `flirty, suggestive or explicit.`,
+        `If the image description has exposed human`,
+        `body add an additional "${nsfwTag}" tag, as first tag.`,
         `Write every tag in English as one word.`,
-        `Reply with the numbered lines only,`,
-        `in the form: 1. tag, tag, tag`,
+        `Reply with csv words only,`,
+        `in the form: tag, tag, tag, ${nsfwTag} (optional)`,
     ].join(` `),
 
     /** System message of the tag translator */
@@ -99,7 +96,7 @@ export {
     imageNote,
     imageSystem,
     nsfwTag,
-    tagSystem,
+    tagPrompt,
     tagTranslateSystem,
     translateSystem,
     translatePreMessage,
