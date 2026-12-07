@@ -62,6 +62,8 @@ Load `npm` skill of `@degreesign/skills` on start (probably already installed)
   needs the bundles, build, run the check, then delete `dist/`.
 - Never delete the `build/` directory, ever. Leave the harness output in place
   between runs.
+- Use `build/` for temporary downloads and checks; never write scratch files
+  to `/tmp` or another directory.
 - Keep the model weights used for manual testing in `build/models`. They stay
   there between runs, are never committed and are never deleted.
 - Image tests read the full frames kept in `build/test`; never substitute
@@ -127,6 +129,8 @@ Chromium notes:
 
 - Snap Chromium cannot write a profile in `~` or `~/.cache`. Use
   `~/snap/chromium/common/ds_chat_chrome`.
+- Every headless browser test deletes its Chromium profile directory when it
+  finishes, whether it passes or fails. The next run starts with no profile.
 - Chromium blocks many ports below 10000 with `ERR_UNSAFE_PORT`. Use a high
   port such as `17544`.
 - Launch with `--headless=new --no-sandbox --disable-gpu`.

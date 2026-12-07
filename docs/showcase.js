@@ -21,7 +21,7 @@ let
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.6.0`,
+    VERSION = `2.6.1`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
     MODEL_KEY = `ds_chat_demo_models`,
