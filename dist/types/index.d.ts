@@ -158,51 +158,38 @@ interface PriceFeed {
     /** Crypto feed timestamp */
     date?: number;
 }
+/** One catalog artifact */
+interface ChatModelArtifact {
+    /** Artifact repository */
+    repo: string;
+    /** Artifact file name */
+    file: string;
+    /** Optional local file URL */
+    url?: string;
+    /** Optional pinned repository revision */
+    revision?: string;
+}
 /** One on-device model */
 interface ChatModel {
     /** Stable catalog id */
     id: ChatModelId;
+    /** Engine that runs the model */
+    backend: LlmBackend;
     /** Model reasoning support */
-    reasoning: boolean;
-    /** wllama (CPU) artifact */
-    cpu?: {
-        repo: string;
-        file: string;
-        /** Optional local file URL */
-        url?: string;
-        /** Optional pinned repository revision */
-        revision?: string;
-        /** Context window cap */
-        context?: number;
-        /** Optional CPU vision projector */
-        mmproj?: {
-            /** Projector repository override */
-            repo?: string;
-            file: string;
-            /** Optional pinned projector revision */
-            revision?: string;
-            /** Projector audio support */
-            audio?: boolean;
-        };
+    reasoning?: boolean;
+    /** Context window cap */
+    context?: number;
+    /** Vision tokens and cell size */
+    vision?: {
+        context: number;
+        cell: number;
     };
-    /** LiteRT-LM (WebGPU) artifact */
-    litert?: {
-        repo: string;
-        /** Model repository file name */
-        file: string;
-        /** Optional pinned repository revision */
-        revision?: string;
-        /** Context window cap */
-        context?: number;
-        /** Vision tokens per image */
-        visionTokens?: number;
-        /** GPU image resize */
-        imageSize?: ImageSize;
-        /** Whether the build accepts images */
-        vision: boolean;
-        /** Whether the build accepts audio */
-        audio: boolean;
-    };
+    /** Audio tokens, zero disables */
+    audio?: number;
+    /** Main artifact */
+    model: ChatModelArtifact;
+    /** Optional CPU vision projector */
+    mmproj?: ChatModelArtifact;
 }
 /** Generation budget settings */
 interface LlmLimits {
@@ -214,8 +201,6 @@ interface LlmLimits {
     maxReasoningTokens: number;
     /** Max prompt images */
     maxImages: number;
-    /** Vision tokens per image */
-    imageTokens: number;
     /** Max prompt audio clips */
     maxAudio: number;
     /** Max characters kept per message */
@@ -308,6 +293,8 @@ interface CallOptions {
 interface DescribeImageInput extends CallOptions {
     /** One image URL */
     image: string;
+    /** Describer model override */
+    model?: ChatModelId;
     /** Additional rules */
     systemRulesOverride?: string;
     /** Generation speed callback */
@@ -891,4 +878,4 @@ interface ImageSize {
     width: number;
     height: number;
 }
-export type { ChatMessage, ChatTool, ChatToolCall, ChatToolResult, ChatToolSchema, ChatToolValue, WebSearchConfig, WebSearchResult, WebSearchSettings, FiatSnapshot, CryptoSnapshot, PriceSnapshot, PriceSections, PriceCoin, PriceFeed, CurrencyResult, CalculationResult, WikipediaPage, WikipediaResponse, DuckDuckGoTopic, DuckDuckGoResponse, ChatModel, LlmLimits, ChatStatusSnapshot, ChatInput, ChatPreloadInput, ChatState, CancelChat, CallOptions, EstimateEntry, EstimateReport, DescribeImageInput, DescriptionEnhancedInput, DescriptionEnhancedStage, DescriptionEnhanced, ImageTag, TranslateTagsInput, ImageDescription, DescribeImagesInput, DescribeTranslatedInput, WllamaAssets, LitertAssets, GpuBuffer, GpuDevice, GpuWasm, GpuThrottleParams, GpuNavigator, GpuAdapter, MobileNavigator, ActiveCall, RuntimeDeps, RuntimeLoadParams, RuntimeLoadWaiter, RuntimeChatParams, StoredPart, StoredFilePart, StoredModel, StoredModelMeta, ResumePlan, StoreDownloadParams, ModelStore, PartBackend, PartWriter, Runtime, EngineChatParams, StartLlmParams, LlmRuntime, LlmEngine, EngineMessage, ImageSize, EngineContentPart, WllamaContentPart, WllamaMessage, LitertContentPart, LitertMessage, LitertEngine, LitertModule, LitertSettings, LitertSettingsParams, LitertSession, LitertChatParams, StreamLitertParams, EngineDelta, EngineTimings, EnginePromptProgress, EngineChunk, StreamReplyParams, EngineRunParams, };
+export type { ChatMessage, ChatTool, ChatToolCall, ChatToolResult, ChatToolSchema, ChatToolValue, WebSearchConfig, WebSearchResult, WebSearchSettings, FiatSnapshot, CryptoSnapshot, PriceSnapshot, PriceSections, PriceCoin, PriceFeed, CurrencyResult, CalculationResult, WikipediaPage, WikipediaResponse, DuckDuckGoTopic, DuckDuckGoResponse, ChatModel, ChatModelArtifact, LlmLimits, ChatStatusSnapshot, ChatInput, ChatPreloadInput, ChatState, CancelChat, CallOptions, EstimateEntry, EstimateReport, DescribeImageInput, DescriptionEnhancedInput, DescriptionEnhancedStage, DescriptionEnhanced, ImageTag, TranslateTagsInput, ImageDescription, DescribeImagesInput, DescribeTranslatedInput, WllamaAssets, LitertAssets, GpuBuffer, GpuDevice, GpuWasm, GpuThrottleParams, GpuNavigator, GpuAdapter, MobileNavigator, ActiveCall, RuntimeDeps, RuntimeLoadParams, RuntimeLoadWaiter, RuntimeChatParams, StoredPart, StoredFilePart, StoredModel, StoredModelMeta, ResumePlan, StoreDownloadParams, ModelStore, PartBackend, PartWriter, Runtime, EngineChatParams, StartLlmParams, LlmRuntime, LlmEngine, EngineMessage, ImageSize, EngineContentPart, WllamaContentPart, WllamaMessage, LitertContentPart, LitertMessage, LitertEngine, LitertModule, LitertSettings, LitertSettingsParams, LitertSession, LitertChatParams, StreamLitertParams, EngineDelta, EngineTimings, EnginePromptProgress, EngineChunk, StreamReplyParams, EngineRunParams, };

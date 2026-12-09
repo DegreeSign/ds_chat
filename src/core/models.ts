@@ -1,4 +1,4 @@
-import { ChatModelId } from '../types/enums';
+import { ChatModelId, LlmBackend } from '../types/enums';
 import type {
     ChatModel,
     GpuAdapter,
@@ -17,81 +17,99 @@ const
     llmModels: ChatModel[] = [
         {
             id: ChatModelId.qwen3_vl_2b,
+            backend: LlmBackend.cpu,
             reasoning: true,
-            cpu: {
+            context: 8192,
+            vision: { context: 128, cell: 32 },
+            model: {
                 repo: `Qwen/Qwen3-VL-2B-Thinking-GGUF`,
                 file: `Qwen3VL-2B-Thinking-Q4_K_M.gguf`,
                 revision: `76646427920e08bd278e46af11c5db8532e6a657`,
-                context: 8192,
-                mmproj: {
-                    file: `mmproj-Qwen3VL-2B-Thinking-Q8_0.gguf`,
-                    revision: `76646427920e08bd278e46af11c5db8532e6a657`,
-                },
+            },
+            mmproj: {
+                repo: `Qwen/Qwen3-VL-2B-Thinking-GGUF`,
+                file: `mmproj-Qwen3VL-2B-Thinking-Q8_0.gguf`,
+                revision: `76646427920e08bd278e46af11c5db8532e6a657`,
             },
         },
         {
             id: ChatModelId.qwen3_vl_2b_instruct,
-            reasoning: false,
-            cpu: {
+            backend: LlmBackend.cpu,
+            context: 8192,
+            vision: { context: 128, cell: 32 },
+            model: {
                 repo: `unsloth/Qwen3-VL-2B-Instruct-GGUF`,
                 file: `Qwen3-VL-2B-Instruct-Q4_K_M.gguf`,
                 revision: `8dcb98e52a1d1d02dce9249e5ab15bae8121c666`,
-                context: 8192,
-                mmproj: {
-                    repo: `Qwen/Qwen3-VL-2B-Instruct-GGUF`,
-                    file: `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
-                    revision: `52d6c8ffea26cc873ac5ad116f8631268d7eb503`,
-                },
+            },
+            mmproj: {
+                repo: `Qwen/Qwen3-VL-2B-Instruct-GGUF`,
+                file: `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
+                revision: `52d6c8ffea26cc873ac5ad116f8631268d7eb503`,
+            },
+        },
+        {
+            id: ChatModelId.qwen3_8_1b,
+            backend: LlmBackend.cpu,
+            reasoning: true,
+            context: 8192,
+            vision: { context: 576, cell: 32 },
+            model: {
+                repo: `khazarai/Qwen3.8-max-Reasoning-Distilled-GGUF`,
+                file: `Qwen3.5-0.8B.Q4_K_M.gguf`,
+                revision: `bfbfddc0f9d2d9ca99129fe9e781e9f5bb0dcb8c`,
+            },
+            mmproj: {
+                repo: `khazarai/Qwen3.8-max-Reasoning-Distilled-GGUF`,
+                file: `Qwen3.5-0.8B.F16-mmproj.gguf`,
+                revision: `bfbfddc0f9d2d9ca99129fe9e781e9f5bb0dcb8c`,
             },
         },
         {
             // text-only CPU QAT build
             id: ChatModelId.gemma4_e2b_qat,
+            backend: LlmBackend.cpu,
             reasoning: true,
-            cpu: {
+            context: 8192,
+            model: {
                 repo: `unsloth/gemma-4-E2B-it-qat-GGUF`,
                 file: `gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf`,
                 revision: `66a399f68ddd113b06dff02fca9523e55465d11d`,
-                context: 8192,
             },
         },
         {
             // text-only web build
             id: ChatModelId.gemma4_e2b_web,
+            backend: LlmBackend.gpu,
             reasoning: true,
-            litert: {
+            context: 32768,
+            model: {
                 repo: `litert-community/gemma-4-E2B-it-litert-lm`,
                 file: `gemma-4-E2B-it-web.litertlm`,
                 revision: `3d48132a00cf76de57d926de30f5c5c5ed9b8c0d`,
-                context: 32768,
-                vision: false,
-                audio: false,
             },
         },
         {
             // text-only 2B GPU
             id: ChatModelId.qwen3_5_2b,
-            reasoning: false,
-            litert: {
+            backend: LlmBackend.gpu,
+            context: 4096,
+            model: {
                 repo: `litert-community/Qwen3.5-2B`,
                 file: `Qwen3.5-2B_int8.litertlm`,
                 revision: `ab919e9d348ec29deb9b5c3c9c559dd50a3a147d`,
-                context: 4096,
-                vision: false,
-                audio: false,
             },
         },
         {
             // text-only 2B GPU
             id: ChatModelId.minicpm5_2b,
+            backend: LlmBackend.gpu,
             reasoning: true,
-            litert: {
+            context: 4096,
+            model: {
                 repo: `litert-community/MiniCPM5-2B`,
                 file: `MiniCPM5-2B_int4.litertlm`,
                 revision: `ad9c1b589c56dd3f442788ac4271d43983de6fb3`,
-                context: 4096,
-                vision: false,
-                audio: false,
             },
         },
     ],
@@ -119,16 +137,16 @@ const
     contextWindow = (model: ChatModel): number => {
         const
             mobile = mobileDevice(),
-            litert = model.litert,
             gpuWindow = mobile
                 ? mobileLitertContextWindow
                 : litertContextWindow,
             cpuWindow = mobile
                 ? mobileCpuContextWindow
                 : cpuContextWindow,
-            window = litert ? gpuWindow : cpuWindow,
-            context = litert ? litert.context : model.cpu?.context;
-        return context ? Math.min(context, window) : window;
+            window = model.backend == LlmBackend.gpu
+                ? gpuWindow
+                : cpuWindow;
+        return model.context ? Math.min(model.context, window) : window;
     },
     /** Find catalog entry by id */
     findLlmModel = (id?: string): ChatModel | undefined => {
@@ -209,11 +227,9 @@ const
     resolveLlmModel = async (id?: ChatModelId): Promise<ChatModel | undefined> =>
         findLlmModel(id ?? await defaultLlmModel()),
     /** Whether a model accepts images */
-    supportsImages = (model: ChatModel): boolean =>
-        !!model.cpu?.mmproj || model.litert?.vision === true,
+    supportsImages = (model: ChatModel): boolean => (model.vision?.context ?? 0) > 0,
     /** Whether a model accepts audio */
-    supportsAudio = (model: ChatModel): boolean =>
-        !!model.cpu?.mmproj?.audio || model.litert?.audio === true;
+    supportsAudio = (model: ChatModel): boolean => (model.audio ?? 0) > 0;
 
 export {
     llmModels,

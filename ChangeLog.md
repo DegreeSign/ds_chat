@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.7.0
+
+- Add `qwen3_8_1b`, small CPU vision model.
+- Merge CPU and LiteRT fields into `ChatModel`.
+- Add `ChatModelArtifact`, shared artifact shape.
+- Add `ChatModel.model`, main artifact fields.
+- Add `ChatModel.backend`, engine discriminator.
+- Replace vision count with tokens and cell.
+- Replace audio flag with token count.
+- Make `ChatModel.reasoning` optional, omit false.
+- Remove `ChatModel.imageSize`, resize override.
+- Remove `LlmLimits.imageTokens`, model vision decides.
+- Remove `ChatModel.cpu` and `ChatModel.litert`.
+
 ## 2.6.0
 
 - Remove `qwen2_vl_2b_web`, WebGPU vision model.

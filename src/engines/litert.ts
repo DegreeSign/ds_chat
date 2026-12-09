@@ -44,8 +44,6 @@ let
 const
     /** Cache bucket for LiteRT models */
     cacheName = `litertlm-models`,
-    /** Smallest Gemma 4 vision budget */
-    visionTokens = 70,
     /** GPU busy share of time */
     gpuShare = 1,
     /** Most rest per readback */
@@ -156,11 +154,14 @@ const
     },
     /** Whether model file is stored */
     modelCached = async (model: ChatModel): Promise<boolean> => {
-        const litert = model.litert;
-        if (!litert) return false;
+        if (model.backend != LlmBackend.gpu) return false;
         const
-            url = modelUrl(litert.repo, litert.file, litert.revision),
-            key = modelUrl(litert.repo, litert.file),
+            url = modelUrl(
+                model.model.repo,
+                model.model.file,
+                model.model.revision,
+            ),
+            key = modelUrl(model.model.repo, model.model.file),
             [cache, stored] = await Promise.all([
                 cacheOpen(),
                 store.stored(key),
@@ -460,9 +461,9 @@ const
                     onStall: reset,
                     start: async (messages, maxTokens) => {
                         if (params.signal?.aborted) throw new Error(`Cancelled`);
-                        if (hasImages(messages) && !model.litert?.vision)
+                        if (hasImages(messages) && !model.vision?.context)
                             throw new Error(`Model does not accept images`);
-                        if (hasAudio(messages) && !model.litert?.audio)
+                        if (hasAudio(messages) && !model.audio)
                             throw new Error(`Model does not accept audio`);
                         return streamLitert({
                             engine,
@@ -501,18 +502,17 @@ const
         mod,
     }: LitertSettingsParams): LitertSettings => {
         const
-            litert = model.litert,
-            imageBudget = litert?.visionTokens ?? visionTokens;
+            imageBudget = model.vision?.context ?? 0;
         return {
             model: source,
             mainExecutorSettings: {
                 maxNumTokens: contextSize,
                 // fast_vlm keeps one image
-                ...(litert?.vision ? { maxNumImages: 1 } : {}),
+                ...(model.vision?.context ? { maxNumImages: 1 } : {}),
                 backendConfig,
             },
             // one small signature
-            ...(litert?.vision
+            ...(model.vision?.context
                 ? {
                     visionBackend: mod.Backend.GPU,
                     maxVisionTokensPerImage: imageBudget,
@@ -520,7 +520,7 @@ const
                 }
                 : {}),
             // audio encoder requires CPU backend
-            ...(litert?.audio ? { audioBackend: mod.Backend.CPU } : {}),
+            ...(model.audio ? { audioBackend: mod.Backend.CPU } : {}),
         };
     },
     /** Start GPU runtime engine entry */
@@ -532,8 +532,8 @@ const
         logging,
     }: StartLlmParams): Promise<LlmRuntime> => {
         loggingOn = logging === true;
-        const litert = model.litert;
-        if (!litert) throw new Error(`Model has no LiteRT artifact`);
+        if (model.backend != LlmBackend.gpu)
+            throw new Error(`Model has no LiteRT artifact`);
         const
             contextSize = contextWindow(model),
             mod = await loadLitert(),
@@ -565,8 +565,12 @@ const
             /** Full storage skips the cache */
             quotaFull = false;
         const
-            url = modelUrl(litert.repo, litert.file, litert.revision),
-            key = modelUrl(litert.repo, litert.file),
+            url = modelUrl(
+                model.model.repo,
+                model.model.file,
+                model.model.revision,
+            ),
+            key = modelUrl(model.model.repo, model.model.file),
             cache = await cacheOpen(),
             // complete file needs no network
             legacy = cache
@@ -679,5 +683,4 @@ export {
     streamLitert,
     throttledDevice,
     toLitertMessages,
-    visionTokens,
 };

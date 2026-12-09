@@ -21,7 +21,7 @@ let
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.6.1`,
+    VERSION = `2.7.0`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
     MODEL_KEY = `ds_chat_demo_models`,
@@ -37,6 +37,7 @@ const
         [`gemma4-e2b-qat`]: `Gemma 4 E2B QAT`,
         [`qwen3-vl-2b`]: `Qwen3-VL 2B`,
         [`qwen3-vl-2b-instruct`]: `Qwen3-VL 2B Instruct`,
+        [`qwen3.8-0.8b`]: `Qwen3.8 0.8B`,
     },
     MODEL_IDS = [
         `qwen3.5-2b`,
@@ -44,6 +45,7 @@ const
         `gemma4-e2b-web`,
         `qwen3-vl-2b`,
         `qwen3-vl-2b-instruct`,
+        `qwen3.8-0.8b`,
         `gemma4-e2b-qat`,
     ],
     optionIds = [`auto`, ...MODEL_IDS],
@@ -54,6 +56,7 @@ const
         [`gemma4-e2b-qat`]: `slow`,
         [`qwen3-vl-2b`]: `slow`,
         [`qwen3-vl-2b-instruct`]: `steady`,
+        [`qwen3.8-0.8b`]: `fast`,
     },
     ENGINE_LABELS = {
         [`qwen3.5-2b`]: `GPU`,
@@ -62,6 +65,7 @@ const
         [`gemma4-e2b-qat`]: `CPU`,
         [`qwen3-vl-2b`]: `CPU`,
         [`qwen3-vl-2b-instruct`]: `CPU`,
+        [`qwen3.8-0.8b`]: `CPU`,
     },
     card = document.getElementById(`demo-card`),
     thread = document.getElementById(`demo-thread`),

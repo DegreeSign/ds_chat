@@ -1,8 +1,6 @@
 import { loadLitert } from './litertLoader';
 import type { EngineChunk, EngineMessage, GpuDevice, GpuThrottleParams, LitertMessage, LitertSettings, LitertSettingsParams, LlmEngine, StartLlmParams, StreamLitertParams } from '../types';
 declare const 
-/** Smallest Gemma 4 vision budget */
-visionTokens = 70, 
 /** GPU busy share of time */
 gpuShare = 1, 
 /** Most rest per readback */
@@ -24,4 +22,4 @@ continuesHistory: (sent: EngineMessage[], history: EngineMessage[]) => boolean,
 streamLitert: ({ engine, mod, params, messages, maxTokens, session, }: StreamLitertParams) => AsyncGenerator<EngineChunk>, 
 /** Engine settings with vision budget */
 litertSettings: ({ model, limits, contextSize, source, mod, }: LitertSettingsParams) => LitertSettings, litertEngine: LlmEngine;
-export { cacheModel, continuesHistory, gpuShare, litertEngine, litertSettings, maxRestMs, releaseDevice, restFor, streamLitert, throttledDevice, toLitertMessages, visionTokens, };
+export { cacheModel, continuesHistory, gpuShare, litertEngine, litertSettings, maxRestMs, releaseDevice, restFor, streamLitert, throttledDevice, toLitertMessages, };

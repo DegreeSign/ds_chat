@@ -189,7 +189,8 @@ living things, and prioritizes unusual details. It must never lie, use vague
 referrals, prefer a general term over a precise one, or repeat the request.
 `systemRulesOverride` replaces the default system message. The call uses the
 `imageReplyTokens` budget of 128 tokens unless `limits.maxReplyTokens`
-overrides it, requests 192 vision tokens, and samples at temperature 0.1.
+overrides it, resizes the frame to the model's `vision.context` token count,
+and samples at temperature 0.1.
 
 `DescribeImageInput` extends `CallOptions`:
 
@@ -351,6 +352,7 @@ passes `logging: true`.
 | ------------- | ---- | --------- | ------ | ----- | --- | ------ | ----- |
 | `qwen3_vl_2b` | Qwen3-VL 2B | Yes | Yes | No | Yes | No | Slow |
 | `qwen3_vl_2b_instruct` | Qwen3-VL 2B Instruct | No | Yes | No | Yes | No | Steady |
+| `qwen3_8_1b` | Qwen3.8 0.8B | Yes | Yes | No | Yes | No | Fast |
 | `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No | Slow |
 | `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes | Fast |
 | `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes | Steady |
@@ -358,8 +360,10 @@ passes `logging: true`.
 
 Every artifact is pinned to a repository revision, so a download always yields
 the exact file that was validated. A projector may live in another repository
-and carries its own revision. Each artifact also sets a `context` cap, and the
-engine uses the smaller of that cap and the device window.
+and carries its own revision. Each entry may set `vision.context` and `audio`
+token counts plus `vision.cell` pixels per token, where `0` or no value
+disables that input, and a `context` cap; the engine uses the smaller of that
+cap and the device window.
 
 `qwen3_vl_2b` is the general and vision model: a 445 MB projector with the
 model, about 1.5 GB in total, and a 4096 token context on a phone or 8192 on a
@@ -367,6 +371,10 @@ desktop. Its projector shares the text thread budget, so image turns wait.
 
 `qwen3_vl_2b_instruct` is the Unsloth Q4_K_M build that `describeImage` loads
 on the CPU, with the same Q8_0 projector and no reasoning pass.
+
+`qwen3_8_1b` is a Qwen3.5-0.8B reasoning-distilled Q4_K_M build with
+an F16 projector, about 750 MB together, on the same 8192 token CPU context. It
+reasons in a short chain of thought and accepts images.
 
 `gemma4_e2b_qat` is the Unsloth QAT build in `UD-Q4_K_XL` GGUF form, text-only
 and 2.6 GB. It is the CPU companion to the Gemma 4 WebGPU builds; a host that
@@ -406,8 +414,8 @@ user:      {next turn}
 - System messages are folded into one leading system turn.
 - Images and audio come from the newest turns first, capped by `maxImages`
   (default 2) and `maxAudio` (default 1). Older parts are dropped, text stays.
-- Each image keeps its full frame and targets 128 vision tokens, at most 136,
-  snapped to multiples of 32 px with the remainder cropped.
+- Each image keeps its full frame and targets `vision.context` with
+  `vision.cell` pixels per token, at most 8 above, and crops the remainder.
 - An image-only turn with a text model reports `Model does not accept images`;
   an audio-only turn reports `Model does not accept audio`.
 
@@ -451,11 +459,11 @@ CPU model.
 
 ## Engines and assets
 
-The engine is chosen per model: WebGPU through LiteRT-LM when the model has a
-`litert` artifact and the browser exposes `navigator.gpu` and `WebAssembly`;
-CPU through wllama when the model has a `cpu` artifact; `LlmStatus.unsupported`
-otherwise, including Node. Both implement `startLLM` and return `model`,
-`backend`, `contextSize`, `chat()` and `unload()`.
+The engine is chosen per model: WebGPU through LiteRT-LM when the model's
+`backend` is `LlmBackend.gpu` and the browser exposes `navigator.gpu` and
+`WebAssembly`; CPU through wllama when the backend is `LlmBackend.cpu`;
+`LlmStatus.unsupported` otherwise, including Node. Both implement `startLLM`
+and return `model`, `backend`, `contextSize`, `chat()` and `unload()`.
 
 The CPU engine keeps a fifth of the logical cores free (at least one) and gives
 the rest to the engine, so 8 threads run with 7. `limits.maxThreads` only

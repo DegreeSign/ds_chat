@@ -6,7 +6,7 @@ import { wllamaEngine } from '../src/engines/wllama';
 import { resolveLlmLimits } from '../src/engines/engine';
 import { findLlmModel } from '../src/core/models';
 import { createRuntime } from '../src/chat/service';
-import { ChatModelId, LlmRole, LlmStatus } from '../src/types/enums';
+import { ChatModelId, LlmBackend, LlmRole, LlmStatus } from '../src/types/enums';
 import type {
     ChatModel,
     LlmEngine,
@@ -70,7 +70,7 @@ const
             maxReplyTokens: 512,
             maxThinkingTokens: 512,
             maxReasoningTokens: 512,
-        }, !!model.litert),
+        }, model.backend == LlmBackend.gpu),
     /** GPU counters from driver page */
     gpuState = () => {
         const state = (globalThis as unknown as {

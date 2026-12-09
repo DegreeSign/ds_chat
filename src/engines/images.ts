@@ -1,14 +1,16 @@
 import type { EngineContentPart, EngineMessage, ImageSize } from '../types';
 
 const
-    /** Vision token target */
-    imageTokens = 128,
-    /** Pixels per vision token */
-    tokenCell = 32,
     /** Tokens allowed above the target */
     tokenSlack = 8,
     /** Square size for WebGPU encoding */
-    gpuImageSize: ImageSize = { width: 384, height: 384 },
+    gpuImageSize = (tokens: number, cell: number): ImageSize => {
+        const cells = Math.round(Math.sqrt(tokens));
+        return {
+            width: cells * cell,
+            height: cells * cell,
+        };
+    },
     /** Read blob as data URL */
     blobToDataUrl = (blob: Blob): Promise<string> =>
         new Promise(resolve => {
@@ -59,11 +61,12 @@ const
     visionSize = (
         width: number,
         height: number,
-        tokens = imageTokens,
+        tokens: number,
+        cell: number,
     ): ImageSize => {
         let
-            bestWidth = tokenCell,
-            bestHeight = tokenCell,
+            bestWidth = cell,
+            bestHeight = cell,
             bestError = Infinity,
             bestTokens = Infinity;
         const aspect = width / Math.max(1, height);
@@ -77,8 +80,8 @@ const
                     error = Math.abs(cols / rows - aspect);
                 if (error < bestError - 1e-9
                     || (Math.abs(error - bestError) <= 1e-9 && tokens < bestTokens)) {
-                    bestWidth = cols * tokenCell;
-                    bestHeight = rows * tokenCell;
+                    bestWidth = cols * cell;
+                    bestHeight = rows * cell;
                     bestError = error;
                     bestTokens = tokens;
                 }
@@ -89,16 +92,23 @@ const
     /** Fit image to token grid */
     resizeImageUrl = async (
         url: string,
+        tokens: number,
+        cell?: number,
         size?: ImageSize,
-        tokens = imageTokens,
     ): Promise<string> => {
-        if (!url || typeof fetch != `function` || typeof createImageBitmap != `function`)
+        if (!url || !tokens || !cell || typeof fetch != `function`
+            || typeof createImageBitmap != `function`)
             return url;
         try {
             const
                 response = await fetch(url),
                 bitmap = await createImageBitmap(await response.blob()),
-                target = size ?? visionSize(bitmap.width, bitmap.height, tokens),
+                target = size ?? visionSize(
+                    bitmap.width,
+                    bitmap.height,
+                    tokens,
+                    cell,
+                ),
                 sourceAspect = bitmap.width / Math.max(1, bitmap.height),
                 targetAspect = target.width / target.height,
                 sourceWidth = Math.min(
@@ -145,8 +155,9 @@ const
     /** Fit image parts before engine */
     resizeImages = async (
         messages: EngineMessage[],
+        tokens: number,
+        cell?: number,
         size?: ImageSize,
-        tokens = imageTokens,
     ): Promise<EngineMessage[]> => {
         const resized: EngineMessage[] = [];
         for (const message of messages) {
@@ -159,7 +170,7 @@ const
                 parts.push(part.type == `image`
                     ? {
                         type: `image`,
-                        url: await resizeImageUrl(part.url, size, tokens),
+                        url: await resizeImageUrl(part.url, tokens, cell, size),
                     }
                     : part);
             resized.push({ role: `user`, content: parts });
@@ -169,8 +180,6 @@ const
 
 export {
     gpuImageSize,
-    imageTokens,
-    tokenCell,
     tokenSlack,
     visionSize,
     contentBuffer,

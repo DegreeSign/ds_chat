@@ -11,7 +11,7 @@ import {
 } from './engine';
 import { createModelStore } from './store';
 import { heuristicThreads } from './threads';
-import { contentBuffer, imageTokens } from './images';
+import { contentBuffer } from './images';
 import { log } from '../core/log';
 import { ChatModelId, LlmBackend, LlmPhase } from '../types/enums';
 import type {
@@ -45,8 +45,8 @@ const
     ],
     /** Image limits of one model */
     visionLimits = (model: ChatModel) =>
-        model.cpu?.mmproj && instructIds.includes(model.id)
-            ? { image_min_tokens: 16, image_max_tokens: imageTokens }
+        model.mmproj && model.vision && instructIds.includes(model.id)
+            ? { image_min_tokens: 16, image_max_tokens: model.vision.context }
             : {},
     /** Stable key for asset set */
     assetsKeyOf = (value: WllamaAssets): string =>
@@ -109,26 +109,26 @@ const
         entry.name.includes(file)
         || !!entry.metadata?.originalURL?.includes(file),
     /** CPU file names and URLs */
-    cpuFiles = (model: ChatModel): Array<{ name: string, url: string }> => {
-        const cpu = model.cpu;
-        if (!cpu) return [];
-        return [
-            {
-                name: cpu.file,
-                url: cpu.url ?? modelUrl(cpu.repo, cpu.file, cpu.revision),
-            },
-            ...(cpu.mmproj
-                ? [{
-                    name: cpu.mmproj.file,
-                    url: modelUrl(
-                        cpu.mmproj.repo ?? cpu.repo,
-                        cpu.mmproj.file,
-                        cpu.mmproj.revision ?? cpu.revision,
-                    ),
-                }]
-                : []),
-        ];
-    },
+    cpuFiles = (model: ChatModel): Array<{ name: string, url: string }> => [
+        {
+            name: model.model.file,
+            url: model.model.url ?? modelUrl(
+                model.model.repo,
+                model.model.file,
+                model.model.revision,
+            ),
+        },
+        ...(model.mmproj
+            ? [{
+                name: model.mmproj.file,
+                url: model.mmproj.url ?? modelUrl(
+                    model.mmproj.repo,
+                    model.mmproj.file,
+                    model.mmproj.revision ?? model.model.revision,
+                ),
+            }]
+            : []),
+    ],
     /** Whether all CPU files stored */
     filesStored = async (model: ChatModel): Promise<boolean> => {
         const files = cpuFiles(model);
@@ -426,9 +426,9 @@ const
         loggingOn = logging === true;
         const
             /** Context window for this device */
-            contextSize = contextWindow(model),
-            cpu = model.cpu;
-        if (!cpu) throw new Error(`Model has no CPU artifact`);
+            contextSize = contextWindow(model);
+        if (model.backend != LlmBackend.cpu)
+            throw new Error(`Model has no CPU artifact`);
         const
             next = resolveAssets(overrides),
             key = assetsKeyOf(next);
@@ -442,7 +442,7 @@ const
             threads = Math.min(heuristicThreads(cores), limits.maxThreads),
             instance = await getWllama(),
             complete = await filesStored(model),
-            projectorFile = cpu.mmproj?.file;
+            projectorFile = model.mmproj?.file;
         if (signal?.aborted) {
             await dropWllama();
             throw new Error(`Cancelled`);
@@ -451,11 +451,12 @@ const
         if (!complete && projectorFile) {
             const
                 entries = await instance.cacheManager.list(),
-                hasModel = entries.some(entry => entryOf(entry, cpu.file)),
+                hasModel = entries.some(entry =>
+                    entryOf(entry, model.model.file)),
                 hasProjector = entries.some(entry => entryOf(entry, projectorFile));
             if (hasModel && !hasProjector)
                 await instance.cacheManager.deleteMany(entry =>
-                    entryOf(entry, cpu.file));
+                    entryOf(entry, model.model.file));
         };
         const loadParams = {
             n_ctx: contextSize,
@@ -581,7 +582,7 @@ const
         startLLM,
         cached: async (model) => {
             try {
-                if (!model.cpu) return false;
+                if (model.backend != LlmBackend.cpu) return false;
                 if (await filesStored(model)) return true;
                 return await filesCached(await getWllama(), model);
             } catch { return false; };

@@ -9,6 +9,7 @@ import { resolveLlmLimits } from '../engines/engine';
 import {
     ChatModelId,
     ChatStatus,
+    LlmBackend,
     LlmPhase,
     LlmRole,
     LlmStatus,
@@ -112,7 +113,10 @@ const
                     return;
                 };
                 const
-                    limits = resolveLlmLimits(input.limits, !!model.litert),
+                    limits = resolveLlmLimits(
+                        input.limits,
+                        model.backend == LlmBackend.gpu,
+                    ),
                     loaded = await service.load({
                         model,
                         limits,
@@ -263,7 +267,10 @@ const
             loaded = await service.load({
                 model,
                 signal: input.signal,
-                limits: resolveLlmLimits(input.limits, !!model.litert),
+                limits: resolveLlmLimits(
+                    input.limits,
+                    model.backend == LlmBackend.gpu,
+                ),
                 logging: input.logging === true,
                 onProgress: (value, next) => {
                     percent = Math.round(value * 100);

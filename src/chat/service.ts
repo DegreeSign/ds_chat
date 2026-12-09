@@ -66,11 +66,17 @@ const
             engineFor = (model: ChatModel): LlmEngine | undefined => {
                 if (deps.backend == LlmBackend.none) return undefined;
                 if (deps.backend == LlmBackend.cpu)
-                    return model.cpu ? cpuEngine : undefined;
+                    return model.backend == LlmBackend.cpu
+                        ? cpuEngine
+                        : undefined;
                 if (deps.backend == LlmBackend.gpu)
-                    return model.litert ? gpuEngine : undefined;
-                if (model.litert && webgpuSupported()) return gpuEngine;
-                if (model.cpu && wasmSupported()) return cpuEngine;
+                    return model.backend == LlmBackend.gpu
+                        ? gpuEngine
+                        : undefined;
+                if (model.backend == LlmBackend.gpu && webgpuSupported())
+                    return gpuEngine;
+                if (model.backend == LlmBackend.cpu && wasmSupported())
+                    return cpuEngine;
                 return undefined;
             },
             /** Keep model cache across eviction */

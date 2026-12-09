@@ -44,8 +44,6 @@ const
     imageRepeatPenalty = 1,
     /** Sampling temperature of one description */
     imageTemperature = 0.1,
-    /** Vision tokens for one image */
-    imageVisionTokens = 192,
     /** Describer model, Q4 CPU build */
     describeModelId = ChatModelId.qwen3_vl_2b_instruct,
     /** Tags kept per image */
@@ -279,7 +277,6 @@ const
             logging = input.logging === true,
             limits = resolveLlmLimits({
                 maxReplyTokens: imageReplyTokens,
-                imageTokens: imageVisionTokens,
                 ...input.limits,
             });
         input.onEstimate?.(estimateReport([
@@ -296,7 +293,7 @@ const
         };
         const ready = await prepareModel({
             ...request,
-            model: describeModelId,
+            model: input.model ?? describeModelId,
         });
         if (`error` in ready) throw new Error(ready.error);
         if (`aborted` in ready) return ``;

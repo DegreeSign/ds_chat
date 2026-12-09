@@ -1,8 +1,7 @@
-import { LlmRole } from '../types/enums';
+import { LlmBackend, LlmRole } from '../types/enums';
 import { contextWindow, mobileDevice } from '../core/models';
 import {
     gpuImageSize,
-    imageTokens as defaultImageTokens,
     resizeImages,
 } from './images';
 import type {
@@ -25,7 +24,6 @@ const
         maxThinkingTokens: 128,
         maxReasoningTokens: 320,
         maxImages: 2,
-        imageTokens: defaultImageTokens,
         maxAudio: 1,
         maxContentLength: 1000,
         promptCharBudget: 10000,
@@ -44,6 +42,7 @@ const
     promptTokenEstimate = (
         messages: EngineMessage[],
         imageTokens: number,
+        audioTokens: number,
     ): number => {
         let count = 0;
         for (const message of messages) {
@@ -54,7 +53,9 @@ const
             for (const part of message.content)
                 count += part.type == `text`
                     ? part.text.length / promptCharsPerToken
-                    : imageTokens;
+                    : part.type == `image`
+                        ? imageTokens
+                        : audioTokens;
         };
         return Math.round(count);
     },
@@ -63,9 +64,10 @@ const
         messages: EngineMessage[],
         budgetTokens: number,
         imageTokens: number,
+        audioTokens: number,
     ): EngineMessage[] => {
         const fitted = [...messages];
-        while (promptTokenEstimate(fitted, imageTokens) > budgetTokens) {
+        while (promptTokenEstimate(fitted, imageTokens, audioTokens) > budgetTokens) {
             // keep the newest turn
             const users = fitted.filter(message =>
                 message.role == `user`).length;
@@ -92,13 +94,16 @@ const
     }): { messages: EngineMessage[], maxTokens: number } => {
         const
             contextSize = contextWindow(model),
+            imageTokens = model.vision?.context ?? 0,
+            audioTokens = model.audio ?? 0,
             prompt = fitPrompt(
                 messages,
                 contextSize - minReplyTokens - contextReserveTokens,
-                limits.imageTokens,
+                imageTokens,
+                audioTokens,
             ),
             available = contextSize
-                - promptTokenEstimate(prompt, limits.imageTokens)
+                - promptTokenEstimate(prompt, imageTokens, audioTokens)
                 - contextReserveTokens;
         return {
             messages: prompt,
@@ -148,11 +153,6 @@ const
                 overrides.maxImages,
                 defaults.maxImages,
                 0,
-            ),
-            imageTokens: budgetLimit(
-                overrides.imageTokens,
-                defaults.imageTokens,
-                1,
             ),
             maxAudio: budgetLimit(
                 overrides.maxAudio,
@@ -663,20 +663,21 @@ const
         onStall,
     }: EngineRunParams): Promise<string | undefined> => {
         const
-            imageTokens = model.litert?.visionTokens ?? params.limits.imageTokens,
-            limits = imageTokens == params.limits.imageTokens
-                ? params.limits
-                : { ...params.limits, imageTokens },
+            vision = model.vision,
+            imageTokens = vision?.context ?? 0,
+            audioTokens = model.audio ?? 0,
+            imageSize = vision && imageTokens
+                ? gpuImageSize(imageTokens, vision.cell)
+                : undefined,
             built = await resizeImages(
                 buildMessages(params.messages, params.limits),
-                model.litert
-                    ? model.litert.imageSize ?? gpuImageSize
-                    : undefined,
-                params.limits.imageTokens,
+                imageTokens,
+                vision?.cell,
+                model.backend == LlmBackend.gpu ? imageSize : undefined,
             ),
             fitted = fitContext({
                 model,
-                limits,
+                limits: params.limits,
                 messages: built,
                 reasoning: params.reasoning,
             });
@@ -688,7 +689,11 @@ const
             onText: params.onText,
             onSpeed: params.onSpeed,
             onPromptSpeed: params.onPromptSpeed,
-            promptTokens: promptTokenEstimate(fitted.messages, imageTokens),
+            promptTokens: promptTokenEstimate(
+                fitted.messages,
+                imageTokens,
+                audioTokens,
+            ),
             start: () => start(fitted.messages, fitted.maxTokens),
             stopped,
             onStall,

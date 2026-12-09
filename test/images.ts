@@ -3,6 +3,7 @@
 // Needs server and build/test fixtures
 
 import { createDescribeImageOn } from '../src/describe/describe';
+import { findLlmModel } from '../src/core/models';
 import { buildMessages } from '../src/engines/engine';
 import { resizeImages } from '../src/engines/images';
 import { LlmBackend, LlmPhase, LlmStatus } from '../src/types/enums';
@@ -59,10 +60,11 @@ const createForwardingRuntime = (): Runtime => ({
     },
     chat: async (params: RuntimeChatParams) => {
         const
+            vision = findLlmModel(params.model)?.vision,
             messages = await resizeImages(
                 buildMessages(params.messages, params.limits),
-                undefined,
-                params.limits.imageTokens,
+                vision?.context ?? 0,
+                vision?.cell,
             ),
             response = await fetch(endpoint, {
                 method: `POST`,

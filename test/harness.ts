@@ -66,7 +66,6 @@ import {
     streamLitert,
     throttledDevice,
     toLitertMessages,
-    visionTokens,
 } from "../src/engines/litert";
 import {
     chainParts,
@@ -77,8 +76,6 @@ import {
 } from "../src/engines/store";
 import {
     gpuImageSize,
-    imageTokens,
-    tokenCell,
     tokenSlack,
     visionSize,
     contentBuffer,
@@ -421,6 +418,11 @@ const definitions: Array<{
                     `qwen instruct id`,
                 );
                 assertEqual(
+                    ChatModelId.qwen3_8_1b,
+                    `qwen3.8-0.8b`,
+                    `distilled qwen id`,
+                );
+                assertEqual(
                     ChatModelId.qwen3_vl_2b_instruct_q3,
                     `qwen3-vl-2b-instruct-q3`,
                     `deprecated instruct q3 id`,
@@ -473,10 +475,10 @@ const definitions: Array<{
         {
             name: `models/catalog`,
             run: () => {
-                assertEqual(llmModels.length, 6, `catalog size`);
+                assertEqual(llmModels.length, 7, `catalog size`);
                 for (const model of llmModels)
                     assertEqual(
-                        typeof (model.cpu?.context ?? model.litert?.context),
+                        typeof model.context,
                         `number`,
                         `model context`,
                     );
@@ -493,12 +495,12 @@ const definitions: Array<{
                     `qwen reasoning`,
                 );
                 assertEqual(
-                    modelOf(ChatModelId.qwen3_vl_2b).cpu?.context,
+                    modelOf(ChatModelId.qwen3_vl_2b).context,
                     8192,
                     `qwen ctx`,
                 );
                 assertEqual(
-                    modelOf(ChatModelId.qwen3_vl_2b).cpu?.mmproj?.file,
+                    modelOf(ChatModelId.qwen3_vl_2b).mmproj?.file,
                     `mmproj-Qwen3VL-2B-Thinking-Q8_0.gguf`,
                     `vision projector`,
                 );
@@ -513,62 +515,91 @@ const definitions: Array<{
                     `cpu no audio`,
                 );
                 const instruct = modelOf(ChatModelId.qwen3_vl_2b_instruct);
-                assertEqual(instruct.reasoning, false, `instruct no thinking`);
+                assertEqual(instruct.reasoning, undefined, `instruct no thinking`);
                 assertEqual(
-                    instruct.cpu?.repo,
+                    instruct.model.repo,
                     `unsloth/Qwen3-VL-2B-Instruct-GGUF`,
                     `instruct repo`,
                 );
                 assertEqual(
-                    instruct.cpu?.file,
+                    instruct.model.file,
                     `Qwen3-VL-2B-Instruct-Q4_K_M.gguf`,
                     `instruct file`,
                 );
                 assertEqual(
-                    instruct.cpu?.mmproj?.repo,
+                    instruct.mmproj?.repo,
                     `Qwen/Qwen3-VL-2B-Instruct-GGUF`,
                     `instruct projector repo`,
                 );
                 assertEqual(
-                    instruct.cpu?.mmproj?.file,
+                    instruct.mmproj?.file,
                     `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`,
                     `instruct projector`,
                 );
                 assertEqual(supportsImages(instruct), true, `instruct images`);
+                const distilled = modelOf(ChatModelId.qwen3_8_1b);
+                assertEqual(distilled.reasoning, true, `distilled reasoning`);
+                assertEqual(distilled.vision?.context, 576, `distilled vision`);
+                assertEqual(distilled.vision?.cell, 32, `distilled cell`);
+                assertEqual(
+                    distilled.model.repo,
+                    `khazarai/Qwen3.8-max-Reasoning-Distilled-GGUF`,
+                    `distilled repo`,
+                );
+                assertEqual(
+                    distilled.model.file,
+                    `Qwen3.5-0.8B.Q4_K_M.gguf`,
+                    `distilled file`,
+                );
+                assertEqual(
+                    distilled.mmproj?.file,
+                    `Qwen3.5-0.8B.F16-mmproj.gguf`,
+                    `distilled projector`,
+                );
+                assertEqual(supportsImages(distilled), true, `distilled images`);
+                assertEqual(distilled.context, 8192, `distilled ctx`);
+                assertEqual(
+                    contextWindow(distilled),
+                    8192,
+                    `distilled window`,
+                );
+                assertEqual(
+                    supportsAudio(distilled),
+                    false,
+                    `distilled no audio`,
+                );
                 const web = modelOf(ChatModelId.gemma4_e2b_web);
                 assertEqual(web.reasoning, true, `web reasoning`);
                 assertEqual(
-                    web.litert?.repo,
+                    web.model.repo,
                     `litert-community/gemma-4-E2B-it-litert-lm`,
                     `web repo`,
                 );
                 assertEqual(
-                    web.litert?.file,
+                    web.model.file,
                     `gemma-4-E2B-it-web.litertlm`,
                     `web file`,
                 );
-                assertEqual(web.litert?.context, 32768, `web ctx`);
-                assertEqual(web.litert?.vision, false, `web vision`);
-                assertEqual(web.litert?.audio, false, `web audio`);
+                assertEqual(web.context, 32768, `web ctx`);
                 assertEqual(supportsImages(web), false, `web images`);
                 assertEqual(supportsAudio(web), false, `web audio support`);
                 const qwenSmall = modelOf(ChatModelId.qwen3_5_2b);
-                assertEqual(qwenSmall.reasoning, false, `qwen35 small thinking`);
+                assertEqual(qwenSmall.reasoning, undefined, `qwen35 small thinking`);
                 assertEqual(
-                    qwenSmall.litert?.file,
+                    qwenSmall.model.file,
                     `Qwen3.5-2B_int8.litertlm`,
                     `qwen35 small file`,
                 );
-                assertEqual(qwenSmall.litert?.context, 4096, `qwen35 small ctx`);
+                assertEqual(qwenSmall.context, 4096, `qwen35 small ctx`);
                 assertEqual(supportsImages(qwenSmall), false, `qwen35 text`);
                 const minicpm = modelOf(ChatModelId.minicpm5_2b);
                 assertEqual(minicpm.reasoning, true, `minicpm thinking`);
                 assertEqual(
-                    minicpm.litert?.file,
+                    minicpm.model.file,
                     `MiniCPM5-2B_int4.litertlm`,
                     `minicpm file`,
                 );
-                assertEqual(minicpm.litert?.context, 4096, `minicpm ctx`);
+                assertEqual(minicpm.context, 4096, `minicpm ctx`);
                 assertEqual(supportsImages(minicpm), false, `minicpm text`);
                 assertEqual(
                     contextWindow(modelOf(ChatModelId.qwen3_vl_2b)),
@@ -580,10 +611,10 @@ const definitions: Array<{
                     4096,
                     `qwen35 small window`,
                 );
-                const artifacts = llmModels.flatMap(model => model.cpu
-                    ? [model.cpu, ...(model.cpu.mmproj ? [model.cpu.mmproj] : [])]
-                    : model.litert ? [model.litert] : []);
-                assertEqual(artifacts.length, 8, `artifact count`);
+                const artifacts = llmModels.flatMap(model => model.mmproj
+                    ? [model.model, model.mmproj]
+                    : [model.model]);
+                assertEqual(artifacts.length, 10, `artifact count`);
                 for (const artifact of artifacts)
                     assertEqual(
                         artifact.revision?.length,
@@ -592,8 +623,8 @@ const definitions: Array<{
                     );
                 const textOnly: ChatModel = {
                     id: ChatModelId.qwen3_vl_2b,
-                    reasoning: false,
-                    cpu: { repo: `text-only`, file: `text-only.gguf` },
+                    backend: LlmBackend.cpu,
+                    model: { repo: `text-only`, file: `text-only.gguf` },
                 };
                 assertEqual(
                     supportsImages(textOnly),
@@ -603,23 +634,15 @@ const definitions: Array<{
                 assertEqual(supportsAudio(textOnly), false, `text audio`);
                 const cpuAudio: ChatModel = {
                     id: ChatModelId.qwen3_vl_2b,
-                    reasoning: false,
-                    cpu: {
-                        repo: `audio`,
-                        file: `audio.gguf`,
-                        mmproj: { file: `audio-mmproj.gguf`, audio: true },
-                    },
+                    backend: LlmBackend.cpu,
+                    model: { repo: `audio`, file: `audio.gguf` },
+                    audio: 128,
                 };
                 assertEqual(supportsAudio(cpuAudio), true, `cpu audio`);
                 const textOnlyGpu: ChatModel = {
                     id: ChatModelId.gemma4_e2b_web,
-                    reasoning: false,
-                    litert: {
-                        repo: `text-only`,
-                        file: `text-only.litertlm`,
-                        vision: false,
-                        audio: false,
-                    },
+                    backend: LlmBackend.gpu,
+                    model: { repo: `text-only`, file: `text-only.litertlm` },
                 };
                 assertEqual(
                     supportsImages(textOnlyGpu),
@@ -629,13 +652,9 @@ const definitions: Array<{
                 assertEqual(supportsAudio(textOnlyGpu), false, `gpu text audio`);
                 const audioGpu: ChatModel = {
                     id: ChatModelId.gemma4_e2b_web,
-                    reasoning: false,
-                    litert: {
-                        repo: `audio`,
-                        file: `audio.litertlm`,
-                        vision: false,
-                        audio: true,
-                    },
+                    backend: LlmBackend.gpu,
+                    model: { repo: `audio`, file: `audio.litertlm` },
+                    audio: 128,
                 };
                 assertEqual(supportsImages(audioGpu), false, `gpu audio images`);
                 assertEqual(supportsAudio(audioGpu), true, `gpu audio only`);
@@ -1357,13 +1376,10 @@ const definitions: Array<{
                 const
                     model: ChatModel = {
                         id: ChatModelId.gemma4_e2b_web,
-                        reasoning: false,
-                        litert: {
-                            repo: `vision`,
-                            file: `vision.litertlm`,
-                            vision: true,
-                            audio: true,
-                        },
+                        backend: LlmBackend.gpu,
+                        model: { repo: `vision`, file: `vision.litertlm` },
+                        vision: { context: 70, cell: 32 },
+                        audio: 128,
                     },
                     mod = { Backend: { GPU: 3, CPU: 1 } } as unknown as LitertModule,
                     source = new ReadableStream<Uint8Array>(),
@@ -1377,12 +1393,10 @@ const definitions: Array<{
                     text = litertSettings({
                         model: {
                             id: ChatModelId.gemma4_e2b_web,
-                            reasoning: false,
-                            litert: {
+                            backend: LlmBackend.gpu,
+                            model: {
                                 repo: `text-only`,
                                 file: `text-only.litertlm`,
-                                vision: false,
-                                audio: false,
                             },
                         },
                         limits: defaultLlmLimits,
@@ -1393,13 +1407,12 @@ const definitions: Array<{
                     audio = litertSettings({
                         model: {
                             id: ChatModelId.gemma4_e2b_web,
-                            reasoning: false,
-                            litert: {
+                            backend: LlmBackend.gpu,
+                            model: {
                                 repo: `audio-only`,
                                 file: `audio-only.litertlm`,
-                                vision: false,
-                                audio: true,
                             },
+                            audio: 128,
                         },
                         limits: defaultLlmLimits,
                         contextSize: litertContextWindow,
@@ -1409,21 +1422,15 @@ const definitions: Array<{
                     custom = litertSettings({
                         model: {
                             id: ChatModelId.qwen3_vl_2b,
-                            reasoning: false,
-                            litert: {
-                                repo: `vision`,
-                                file: `vision.litertlm`,
-                                vision: true,
-                                visionTokens: 256,
-                                audio: false,
-                            },
+                            backend: LlmBackend.gpu,
+                            model: { repo: `vision`, file: `vision.litertlm` },
+                            vision: { context: 256, cell: 32 },
                         },
                         limits: defaultLlmLimits,
                         contextSize: 2048,
                         source,
                         mod,
                     });
-                assertEqual(visionTokens, 70, `smallest budget`);
                 assertEqual(
                     custom.maxVisionTokensPerImage,
                     256,
@@ -1744,6 +1751,39 @@ const definitions: Array<{
                     LlmRole.system,
                     `system kept`,
                 );
+                const
+                    audioBudget = async (audio: number): Promise<number> => {
+                        let maxTokens = 0;
+                        await runEngineChat({
+                            model: { ...model, audio },
+                            params: {
+                                messages: [{
+                                    role: LlmRole.user,
+                                    content: ``,
+                                    audio: [`clip`],
+                                }],
+                                limits: {
+                                    ...defaultLlmLimits,
+                                    maxReplyTokens: 100000,
+                                    promptCharBudget: 1000000,
+                                },
+                                reasoning: false,
+                                onReason: () => { },
+                                onText: () => { },
+                            },
+                            stopped: () => false,
+                            start: async (messages, budget) => {
+                                maxTokens = budget;
+                                return streamOf({
+                                    choices: [{ delta: { content: `ok` } }],
+                                });
+                            },
+                        });
+                        return maxTokens;
+                    },
+                    quiet = await audioBudget(0),
+                    loud = await audioBudget(4096);
+                assert(quiet - loud >= 4096, `audio tokens counted`);
             },
         },
         {
@@ -2650,11 +2690,6 @@ const definitions: Array<{
                 assertEqual(cpu.calls.start, 1, `describer load`);
                 assertEqual(cpu.calls.chat, 1, `one chat per image`);
                 assertEqual(cpu.requests[0].limits.maxReplyTokens, 128, `budget`);
-                assertEqual(
-                    cpu.requests[0].limits.imageTokens,
-                    192,
-                    `vision budget`,
-                );
                 assertEqual(cpu.requests[0].temperature, 0.1, `temperature`);
                 assertEqual(cpu.requests[0].repeatPenalty, 1, `penalty`);
                 assertEqual(cpu.requests[0].messages.length, 2, `two turns`);
@@ -4667,20 +4702,18 @@ const definitions: Array<{
                 const
                     model: ChatModel = {
                         id: ChatModelId.qwen3_vl_2b,
+                        backend: LlmBackend.cpu,
                         reasoning: true,
-                        cpu: {
-                            repo: `test/cpu`,
-                            file: `model.gguf`,
-                            mmproj: {
-                                repo: `test/projector`,
-                                file: `mmproj.gguf`,
-                            },
+                        model: { repo: `test/cpu`, file: `model.gguf` },
+                        mmproj: {
+                            repo: `test/projector`,
+                            file: `mmproj.gguf`,
                         },
                     },
                     textOnly: ChatModel = {
                         id: ChatModelId.qwen3_vl_2b,
-                        reasoning: false,
-                        cpu: { repo: `test/cpu`, file: `text.gguf` },
+                        backend: LlmBackend.cpu,
+                        model: { repo: `test/cpu`, file: `text.gguf` },
                     },
                     files = cpuFiles(model),
                     modelBody = new Uint8Array(3000)
@@ -4703,11 +4736,6 @@ const definitions: Array<{
                     `projector repo override`,
                 );
                 assertEqual(cpuFiles(textOnly).length, 1, `text cpu file`);
-                assertEqual(
-                    cpuFiles({ ...textOnly, cpu: undefined }).length,
-                    0,
-                    `no cpu files`,
-                );
                 const
                     bodies = new Map([
                         [files[0].url, modelBody],
@@ -4875,12 +4903,10 @@ const definitions: Array<{
                 const
                     model: ChatModel = {
                         id: ChatModelId.qwen3_vl_2b,
+                        backend: LlmBackend.cpu,
                         reasoning: true,
-                        cpu: {
-                            repo: `test/stream`,
-                            file: `model.gguf`,
-                            mmproj: { repo: `test/stream`, file: `mmproj.gguf` },
-                        },
+                        model: { repo: `test/stream`, file: `model.gguf` },
+                        mmproj: { repo: `test/stream`, file: `mmproj.gguf` },
                     },
                     files = cpuFiles(model),
                     bodies = new Map([
@@ -4946,13 +4972,17 @@ const definitions: Array<{
         {
             name: `images/square`,
             run: async () => {
-                const sizeOf = async (url: string) => {
-                    const bitmap = await createImageBitmap(
-                        await (await fetch(url)).blob());
-                    const size = { width: bitmap.width, height: bitmap.height };
-                    bitmap.close();
-                    return size;
-                };
+                const
+                    vision = modelOf(ChatModelId.qwen3_vl_2b).vision!,
+                    visionTokens = vision.context,
+                    visionCell = vision.cell,
+                    sizeOf = async (url: string) => {
+                        const bitmap = await createImageBitmap(
+                            await (await fetch(url)).blob());
+                        const size = { width: bitmap.width, height: bitmap.height };
+                        bitmap.close();
+                        return size;
+                    };
                 const pixelOf = async (url: string, x: number, y: number) => {
                     const
                         bitmap = await createImageBitmap(
@@ -4979,7 +5009,7 @@ const definitions: Array<{
                         { type: `image`, url: tall },
                         { type: `image`, url: small },
                     ],
-                }]);
+                }], visionTokens, visionCell);
                 const content = resized[0].content;
                 if (typeof content == `string`) throw new Error(`parts expected`);
                 const images = content.filter(part => part.type == `image`);
@@ -4999,11 +5029,11 @@ const definitions: Array<{
                 assertEqual(smallSize.width, 352, `small width`);
                 assertEqual(smallSize.height, 384, `small height`);
                 const tokensOf = (size: ImageSize): number =>
-                    size.width / tokenCell * size.height / tokenCell;
-                assert(tokensOf(wideSize) >= imageTokens, `wide target`);
-                assert(tokensOf(wideSize) <= imageTokens + tokenSlack, `wide slack`);
-                assert(tokensOf(tallSize) >= imageTokens, `tall target`);
-                assert(tokensOf(tallSize) <= imageTokens + tokenSlack, `tall slack`);
+                    size.width / visionCell * size.height / visionCell;
+                assert(tokensOf(wideSize) >= visionTokens, `wide target`);
+                assert(tokensOf(wideSize) <= visionTokens + tokenSlack, `wide slack`);
+                assert(tokensOf(tallSize) >= visionTokens, `tall target`);
+                assert(tokensOf(tallSize) <= visionTokens + tokenSlack, `tall slack`);
                 const center = await pixelOf(
                     wideOut.url,
                     wideSize.width / 2,
@@ -5011,19 +5041,25 @@ const definitions: Array<{
                 );
                 assert(center[1] > center[0], `full frame kept the green middle`);
                 const
-                    big = visionSize(4032, 3024),
-                    bigTokens = big.width / tokenCell * big.height / tokenCell;
-                assertEqual(big.width % tokenCell, 0, `grid width`);
-                assertEqual(big.height % tokenCell, 0, `grid height`);
-                assert(bigTokens >= imageTokens, `big target`);
-                assert(bigTokens <= imageTokens + tokenSlack, `big slack`);
-                assertEqual(gpuImageSize.width, 384, `gpu width`);
-                assertEqual(gpuImageSize.height, 384, `gpu height`);
+                    big = visionSize(4032, 3024, visionTokens, visionCell),
+                    bigTokens = big.width / visionCell * big.height / visionCell;
+                assertEqual(big.width % visionCell, 0, `grid width`);
+                assertEqual(big.height % visionCell, 0, `grid height`);
+                assert(bigTokens >= visionTokens, `big target`);
+                assert(bigTokens <= visionTokens + tokenSlack, `big slack`);
+                const gpu = gpuImageSize(576, visionCell);
+                assertEqual(gpu.width / visionCell, 24, `gpu cells`);
+                assertEqual(gpu.height / visionCell, 24, `gpu rows`);
+                assertEqual(gpu.width, 768, `gpu width`);
                 const textOnly = await resizeImages([
                     { role: LlmRole.user, content: `plain` },
-                ]);
+                ], visionTokens, visionCell);
                 assertEqual(textOnly[0].content, `plain`, `text kept`);
-                const bad = await resizeImageUrl(`not-an-image`);
+                const bad = await resizeImageUrl(
+                    `not-an-image`,
+                    visionTokens,
+                    visionCell,
+                );
                 assertEqual(bad, `not-an-image`, `bad url kept`);
             },
         },
