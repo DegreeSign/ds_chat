@@ -53,7 +53,7 @@ const
             backend: LlmBackend.cpu,
             reasoning: true,
             context: 8192,
-            vision: { context: 576, cell: 32 },
+            vision: { context: 128, cell: 32 }, // max context 576, reduced for speed gain
             model: {
                 repo: `khazarai/Qwen3.8-max-Reasoning-Distilled-GGUF`,
                 file: `Qwen3.5-0.8B.Q4_K_M.gguf`,
