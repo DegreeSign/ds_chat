@@ -21,7 +21,7 @@ let
 
 const
     /** Pinned demo bundle version */
-    VERSION = `2.7.1`,
+    VERSION = `2.7.2`,
     CDN_ROOT = `https://cdn.jsdelivr.net/npm/`,
     CDN = `${CDN_ROOT}@degreesign/chat@${VERSION}/dist/browser/chat.min.mjs`,
     MODEL_KEY = `ds_chat_demo_models`,
@@ -56,7 +56,7 @@ const
         [`gemma4-e2b-qat`]: `slow`,
         [`qwen3-vl-2b`]: `slow`,
         [`qwen3-vl-2b-instruct`]: `steady`,
-        [`qwen3.8-0.8b`]: `fast`,
+        [`qwen3.8-0.8b`]: `steady`,
     },
     ENGINE_LABELS = {
         [`qwen3.5-2b`]: `GPU`,

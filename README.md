@@ -352,7 +352,7 @@ passes `logging: true`.
 | ------------- | ---- | --------- | ------ | ----- | --- | ------ | ----- |
 | `qwen3_vl_2b` | Qwen3-VL 2B | Yes | Yes | No | Yes | No | Slow |
 | `qwen3_vl_2b_instruct` | Qwen3-VL 2B Instruct | No | Yes | No | Yes | No | Steady |
-| `qwen3_8_1b` | Qwen3.8 0.8B | Yes | Yes | No | Yes | No | Fast |
+| `qwen3_8_1b` | Qwen3.8 0.8B | Yes | Yes | No | Yes | No | Steady |
 | `gemma4_e2b_qat` | Gemma 4 E2B QAT | Yes | No | No | Yes | No | Slow |
 | `gemma4_e2b_web` | Gemma 4 E2B web | Yes | No | No | No | Yes | Fast |
 | `qwen3_5_2b` | Qwen3.5 2B | No | No | No | No | Yes | Steady |
